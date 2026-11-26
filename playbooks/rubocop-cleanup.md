@@ -179,6 +179,19 @@ comparing stdout, stderr, and exit status. Two traps in building this:
   Gemfile mixes the two trees and every command "differs".
 - If `Gemfile.lock` is gitignored the worktree has none; copy it in so
   both trees resolve the same gems.
+- **Ignored build inputs are missing too.** A generator that reads
+  built files (a rendered map PDF, rendered counter art) fails in the
+  baseline, or worse, falls back to something else. Find them from the
+  first failure ("not built; run make …") and copy them in from the
+  main tree rather than rebuilding, so both trees read identical
+  inputs. Reference: silver-bayonet's play report needed
+  `map/pleiku.pdf` and `output/`.
+
+The same baseline proves any change that should leave generated output
+alone, not only a RuboCop refactor: build both trees, `cmp` or
+`git diff --no-index` the generated files, and read only what differs.
+Reference: silver-bayonet's marker-vocabulary change, where the
+`play.tex` diff showed only the intended entries and no figure moved.
 
 **Interface changes take three commits**, each green:
 
