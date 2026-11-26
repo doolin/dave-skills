@@ -112,3 +112,53 @@ print. Commit nothing; write nothing outside {WORKDIR}.
       missing"), never "make it closer".
 - [ ] Reference photos live on in the repo: docs/reference/ with
       subject-first kebab names (<subject>-closeup.png).
+
+## Debugging a layered drawing
+
+Once the drawing is data emitted by Ruby (paths as segment arrays,
+regular shapes as parameters), most defects are one part covering or
+failing to cover another. These tools find them faster than reasoning
+about the paths. Reference: silver-bayonet `tools/insignia_emit.rb`,
+`tools/insignia/attribute.rb`, `tools/insignia_milestone.rb` (the 9th
+Cavalry insignia, 2026-11-26).
+
+- **Draw a part alone** (`--only=ID[,ID]`). Rendering the fort by
+  itself proved it complete and independent of the figure over it, and
+  settled whether a missing color was the model's fault or the
+  figure's.
+- **Recolor one stroke for one run** (`--fort-line=red`). A border in
+  red makes its course traceable through a busy drawing; the color is
+  a parameter, so the default output is untouched.
+- **Point by coordinate** (`--arrow=X,Y[,ANGLE[,LENGTH]][/…]`). Red
+  arrows drawn last, tip at a point in the drawing's own coordinates,
+  so both sides of a conversation can name a place exactly.
+- **Map which part paints each pixel.** Render every part alone, read
+  each one's alpha over a region, and color each pixel by the topmost
+  part covering it, with a pixel count per part. It answers "what is
+  drawing this?" where several parts share one color, and shows a
+  closing edge or a stroke where it should not be.
+- **Keep the old shape behind a flag.** A changed path keeps its
+  traced form as an `option:` path beside the `unless:` replacement,
+  so one flag gives the earlier drawing byte for byte, and both can
+  be rendered side by side. Remove the flag when nobody needs it.
+- **Milestones, not just scores.** Record each accepted step as its
+  SVG, a pixel-difference image against the reference, the two numbers
+  and the exact command that recreates it. A drawing made more regular
+  than a flawed reference can score worse while it improves, so the
+  pictures matter as much as the numbers. When later edits change the
+  output of an unrecorded milestone (a comment, a spelling), record it
+  again rather than leaving a command that no longer reproduces it.
+- **One curve for fill and outline.** Where a fill meets a stroked
+  outline, both follow the same curve (and a closing edge of the fill
+  runs under a neighbor, never across open ground). A fill that stops
+  short of its outline leaves a hairline sliver; a closed, stroked
+  shape shows its closing edge as a knob.
+- **Ease joins by splitting, not replacing.** To remove a shoulder
+  where two curves meet, split the downstream curve (de Casteljau) and
+  replace only the short stretch to the split point, tangent at both
+  ends. A single long replacement curve flattens shape that was right.
+- **Fit regular shapes, do not trace them.** A shape the original
+  meant to be regular (a five-bastioned fort) is a handful of
+  parameters fitted to the artwork's edges; its band is one stroke of
+  one width. The reference's own irregularities then show up as
+  differences, which is correct.
