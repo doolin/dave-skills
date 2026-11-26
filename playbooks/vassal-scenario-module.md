@@ -13,7 +13,7 @@ board made from the scenario card. Reference implementation:
 - **Write a copy, never the module.** The output is a new `.vmod`
   beside the original (`<module>-local.vmod`).
 - **Never change the printable card to feed the module.** Not even
-  invisible marks that leave it pixel-identical (operator's rule).
+  invisible marks that leave it pixel-identical (a standing rule).
   Read positions from the finished PDF.
 - **Prove the encoder before writing a save:** re-encode every piece in
   every save of the module, byte for byte.
@@ -81,7 +81,7 @@ board made from the scenario card. Reference implementation:
 
 The encoder, expansion and geometry are deterministic code, so no
 reader agents. Visual checks of the overlay image need a
-vision-capable model; the operator verifies play in VASSAL.
+vision-capable model; play is verified by hand in VASSAL.
 
 ## Logged play
 
@@ -98,15 +98,90 @@ How VASSAL 3.8 logs (menu text as 3.8 shows it):
 - A drop logs one `M/` move per piece, then the map's report chat
   line, which carries VASSAL's own location names: check computed
   hexes against it. Player chat arrives as `<player> - text`.
+- Undo undoes the last command of any kind, chat included. Its chat
+  line `* UNDO: <report>` carries what was undone: a player's line
+  undoes that note, a `moves` report a move. Match by kind.
+- A flip is a ChangePiece (`D/id/state`) that changes a Layer
+  (`emb2`) level: positive is active, showing the level's image from
+  the type's 17th field; otherwise the BasicPiece image shows. `D/`
+  also carries the moved flag, so only a change of face is a flip.
+  Markers flip the same way. Check faces, not only places, against
+  the final save.
+- A stack's AddPiece lists its members bottom first, and a marker
+  placed from a unit's menu (`M/` from map `null`, `under` = the piece
+  beneath) sits directly above it. Markers share names, so track
+  pieces by id.
 
-The routine for the player: Begin Logfile once per sitting; phase
-marker lines (`== <phase>`) and notes typed in chat; dice from the
-module's dice button only; checkpoint at turn ends with End Logfile,
-Begin Logfile under the next number and Save Game. Keep the files in
-one directory per played game, `deep_dives/<scenario>/game-<n>/`
-(`play.yml`, `logs/`, `record/`, `report/`), never edited; decode each into
-a record, replay it onto the matching save, and typeset from the
-records. Board images cut from a publisher's map make the module copy
+### Pieces and their verbs
+
+VASSAL logs every drag as "X moves A -> B", whatever X is. A
+write-up must not inherit that verb: players do not say a Fatigue
+marker was moved from the tray to a hex. Each kind of piece has its
+own verb, and the decoder records the kind, not VASSAL's word.
+
+| Kind | Examples | Where it lives | Verbs |
+|---|---|---|---|
+| Unit | companies, batteries, HQs | hexes, off-map boxes | moves, enters, is eliminated or removed |
+| Unit marker | Fatigue, First/Final Fire, Assault/Maneuver, supply status | on a unit | placed on, removed from; carried when its stack moves |
+| Hex marker | an artillery unit's Target | on a hex | placed in, removed from |
+| Game-state marker | Game Turn, phase | its track | moves along the track (advanced; a step back is a correction) |
+| Faction marker | victory points, Air Points | its track | moves along the track (adjusted up or down) |
+
+How to tell them apart in a log:
+
+- **Unit or not** comes from the game's own roster of printed counters,
+  never from the name's shape. Everything else is a marker.
+- **A drop with a unit in it** is a move of its units. The markers in
+  the stack are carried; record them apart from the units, so a
+  "Units" column or a unit index never lists a marker.
+- **A drop of markers alone** is read by where it lands. On a hex it is
+  a placement again: a marker put on its next target, or a misplaced
+  marker put right. Keep where it was, so a correction reads as one
+  ("placed in 4702 (was in 4603)"). From a track to a track it is a
+  move along the track.
+- **"On" is not always a unit.** A drop's `under` can be empty (a
+  marker dropped on a stack) or another marker (one marker on top of
+  another). A hex marker names its hex, not a unit; a unit marker on
+  a marker belongs to the unit under that marker stack. Do not guess a
+  unit VASSAL did not log; resolve it from the stack, the players'
+  notes or the rules, and list what cannot be resolved as an ambiguity,
+  with its alternatives.
+- **The vocabulary is per game.** A new game's marker set, tracks and
+  roster are read from its own rules and counter sheet before its
+  first log is decoded.
+
+The routine for the player: Begin Logfile at the start of each player
+turn; notes typed in chat; a phase with nothing to do marked by typing
+only `na`, `n/a` or `not applicable` (any case), which the decoder
+records as such and the write-ups show as one line, not a section with
+a map; dice from the module's dice buttons only; at
+the turn's end End Logfile and Save Game under names a tool has
+checked are free, and commit both at once (reference:
+`tools/checkpoint.rb names|commit`, which refuses a used name and any
+committed log changed on disk, i.e. saved over). Do not ask the player
+for phase lines: phases are worked out from the record (turn marker,
+entries, moves, combat markers, notes) and set in a hand-kept manifest;
+a step out of order is recorded as a retcon, a slip in chat as a
+correction, and the log is never edited. Keep the files in one
+directory per played game, `deep_dives/<scenario>/game-<n>/`
+(`play.yml`, `logs/`, `record/`, `report/`); decode each into a
+record, replay it onto the matching save, and typeset from the
+records. In the typeset figures, draw counters with an outline and a
+shadow so a stack's edges show, step each up the stack down and right
+so every designation stays visible, and draw a stack moved hex by hex
+as one route, not a copy per hex.
+
+The same records can make an EPUB 3 book (reference:
+`tools/scenario_p_epub.rb`, built to the dreader authoring guide in
+gist doolin/fef7cb49e5f179e1fe6206ed6e93dfa3): a chapter per player
+turn, every step with a stable id, corrections and retcons as
+endnotes, a linked glossary, an index of units with a locator per
+step. Reuse the PDF report's state and geometry so the two cannot
+disagree. Render map figures to raster at build time: inline SVG
+pulling in separate image files showed nothing in dreader though it
+validated. Check with EPUBCheck (`java -jar` from the W3C release
+zip) and by opening the book in the reader. Board images cut from a publisher's map make the module copy
 unshareable; publish the logs, the record, the write-up and the
-builder. Reference: `~/src/silver-bayonet/tools/vassal_log.rb`,
-`tools/scenario_p_report.rb`, `deep_dives/scenario-p/`.
+builder. Reference: `~/src/silver-bayonet/tools/vassal_log.rb`
+(`drop`, the piece kinds), `tools/scenario_p_report.rb`,
+`deep_dives/scenario-p/`.
