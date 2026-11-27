@@ -180,8 +180,9 @@ Present a recommendation to the human before starting work.
   place (read back by `hooks/session-resume.sh`); in the light form it
   writes a `threads/` file plus the `next.md` index.
 - **index-audit** — One-shot audit of the git index before a commit:
-  staged diffstat, warnings for never-commit paths (env files, keys,
-  logs, coverage, tmp), and the changes left outside the index. Runs
+  staged diffstat, warnings for never-commit paths (secrets and logs
+  by name, anything else the repo's ignore rules cover, quoting the
+  rule), and the changes left outside the index. Runs
   in place of the `git diff --cached --stat` + `git status --short`
   pair, in any repo, `-C DIR` for a sibling.
 - **prd-trace** — Derive the PRD → requirement → ticket map from

@@ -94,6 +94,56 @@ init_repo() {
   assert_output_contains "WARN: staged tmp/run.log (log file)"
 }
 
+# A source directory that happens to be named coverage/ or tmp/ is not
+# generated output. dbb's app/views/coverage/ drew eight false warnings
+# from the old */coverage/* pattern (2026-11-27).
+@test "a nested source directory named coverage or tmp draws no warning" {
+  init_repo
+  mkdir -p app/views/coverage lib/tmp
+  echo '<h1>Coverage</h1>' > app/views/coverage/index.html.erb
+  echo 'module Tmp; end' > lib/tmp/cleaner.rb
+  git add app lib
+  run "$(script)"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *WARN* ]] || { echo "unexpected warning:"; echo "$output"; return 1; }
+}
+
+@test "top-level coverage/ and tmp/ still warn by name" {
+  init_repo
+  mkdir -p coverage tmp
+  echo '<html>' > coverage/index.html
+  echo x > tmp/scratch.txt
+  git add -f coverage/index.html tmp/scratch.txt
+  run "$(script)"
+  [ "$status" -eq 0 ]
+  assert_output_contains "WARN: staged coverage/index.html (coverage output)"
+  assert_output_contains "WARN: staged tmp/scratch.txt (temp file)"
+}
+
+# Generated output anywhere else is what the repo's own ignore rules say
+# it is: a staged path they cover was force-added.
+@test "a force-added path the repo ignores warns with the rule that ignores it" {
+  init_repo
+  printf '/web/coverage/\n' > .gitignore
+  mkdir -p web/coverage
+  echo 'TN:' > web/coverage/lcov.info
+  git add -f web/coverage/lcov.info
+  run "$(script)"
+  [ "$status" -eq 0 ]
+  assert_output_contains "WARN: staged web/coverage/lcov.info (ignored by .gitignore:1: /web/coverage/)"
+}
+
+@test "a path a negated rule re-includes draws no warning" {
+  init_repo
+  printf 'build/*\n!build/keep.txt\n' > .gitignore
+  mkdir -p build
+  echo keep > build/keep.txt
+  git add .gitignore build/keep.txt
+  run "$(script)"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *WARN* ]] || { echo "unexpected warning:"; echo "$output"; return 1; }
+}
+
 @test "--strict turns a warning into exit 4" {
   init_repo
   echo SECRET=1 > .env

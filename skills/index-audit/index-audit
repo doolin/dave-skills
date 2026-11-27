@@ -54,18 +54,29 @@ fi
 
 # Paths that have no business in a commit. Matched against each staged
 # path (added, copied, modified, renamed). Extend here, not per repo.
+#
+# Two layers. By name: secrets and junk, which a repo may never have
+# thought to ignore, and coverage/ and tmp/ at the top level only. A
+# nested directory with one of those names is often source (dbb's
+# app/views/coverage/ drew eight false warnings from */coverage/*).
+# Everything else generated is whatever the repo's own ignore rules say:
+# a staged path they cover was force-added, and the warning names the
+# rule. -q decides, since a negated rule matches without ignoring.
 never_commit() {
   case "$1" in
-    .env|.env.*|*/.env|*/.env.*) echo "environment file" ;;
-    *.pem|*.key|*.p12|*.pfx) echo "private key material" ;;
-    *.log) echo "log file" ;;
-    coverage/*|*/coverage/*) echo "coverage output" ;;
-    tmp/*|*/tmp/*) echo "temp file" ;;
-    node_modules/*|*/node_modules/*) echo "vendored node_modules" ;;
-    .DS_Store|*/.DS_Store) echo "Finder metadata" ;;
-    *.resultset.json) echo "SimpleCov resultset" ;;
-    *) return 1 ;;
+    .env|.env.*|*/.env|*/.env.*) echo "environment file"; return ;;
+    *.pem|*.key|*.p12|*.pfx) echo "private key material"; return ;;
+    *.log) echo "log file"; return ;;
+    coverage/*) echo "coverage output"; return ;;
+    tmp/*) echo "temp file"; return ;;
+    node_modules/*|*/node_modules/*) echo "vendored node_modules"; return ;;
+    .DS_Store|*/.DS_Store) echo "Finder metadata"; return ;;
+    *.resultset.json) echo "SimpleCov resultset"; return ;;
   esac
+  git check-ignore --no-index -q -- "$1" || return 1
+  local rule
+  rule=$(git check-ignore --no-index -v -- "$1" | cut -f1)
+  echo "ignored by ${rule%:*}: ${rule##*:}"
 }
 
 staged=$(git diff --cached --name-only --diff-filter=ACMRD)

@@ -1,6 +1,6 @@
 ---
 name: index-audit
-description: One-shot, read-only audit of the git index before every commit — the staged files with diffstat, a warning for any staged path that should never be committed (env files, keys, logs, coverage, tmp), and the working-tree changes left outside the index. Run it immediately before each `git commit` in any repo, in place of the `git diff --cached --stat` + `git status --short` pair.
+description: One-shot, read-only audit of the git index before every commit — the staged files with diffstat, a warning for any staged path that should never be committed (env files, keys, logs, top-level coverage and tmp, and anything the repo's ignore rules cover, named with the rule), and the working-tree changes left outside the index. Run it immediately before each `git commit` in any repo, in place of the `git diff --cached --stat` + `git status --short` pair.
 allowed-tools: Bash(~/.claude/skills/index-audit/index-audit*)
 ---
 
@@ -37,10 +37,22 @@ Outside the index:
 - **Staged** is the commit. If a file you expected is missing here
   and present under *Outside the index*, stage it; if a file you did
   not expect is here, unstage it. Either way, do not commit yet.
-- **WARN** names a staged path from the never-commit list. The list
-  is deliberately small and universal: `.env*`, key material, `*.log`,
-  `coverage/`, `tmp/`, `node_modules/`, `.DS_Store`, SimpleCov
-  resultsets. Extend it in the script, not per repo.
+- **WARN** names a staged path that should not be committed, and
+  why. Two kinds:
+  - *By name*: `.env*`, key material, `*.log`, `node_modules/`,
+    `.DS_Store`, SimpleCov resultsets anywhere, and `coverage/` and
+    `tmp/` at the top level only. Secrets are matched by name because
+    a repo may never have thought to ignore them. Extend the list in
+    the script, not per repo.
+  - *By the repo's ignore rules*: any other staged path that
+    `.gitignore` (or `.git/info/exclude`, or the global excludes file)
+    covers was force-added, and the warning quotes the rule:
+    `WARN: staged web/coverage/lcov.info (ignored by .gitignore:4: /web/coverage/)`.
+    A rule that re-includes a path (`!keep.txt`) does not warn.
+
+  Before unstaging, check which kind it is: an ignore-rule warning on
+  a file you meant to commit means the rule is too broad, and the fix
+  is in `.gitignore`.
 - **Outside the index** is what this commit leaves behind. Empty is
   the common case for a single-concern commit; non-empty is fine when
   the leftovers belong to the next commit, and a smell otherwise.
