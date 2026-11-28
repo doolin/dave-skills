@@ -111,6 +111,16 @@ How VASSAL 3.8 logs (menu text as 3.8 shows it):
   placed from a unit's menu (`M/` from map `null`, `under` = the piece
   beneath) sits directly above it. Markers share names, so track
   pieces by id.
+- A Turn Counter (TurnTracker) writes its report only when its state
+  changes, and a new game resets it onto its first phase, so that
+  phase never reaches the log. Start it one step back in the
+  predefined save: a top-level `TURN<id>\t<state>` line after the
+  board pickers (ids `TurnTracker0`, `1`, … in buildFile order). Copy
+  the state's form from a save VASSAL wrote (`0|5;0;false;-1;0\;0\;0\;
+  true,…`: level, then the counter's value, sub-level, loop and loop
+  limit holding the list's index, sub-level, first index and active
+  flags). Reference: `turn_states` in silver-bayonet's
+  `tools/vassal_scenario.rb`.
 
 ### Pieces and their verbs
 
