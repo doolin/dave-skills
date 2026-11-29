@@ -15,6 +15,18 @@ least Opus and probably Fable-class generation, not just Fable
 direction. Use Sonnet only for placeholder/scaffolding passes and
 mechanical constant tweaks on an existing generator.
 
+Bulk drafts by a small model in an existing parameterized system
+(silver-bayonet, 2026-11-28): Haiku drew 90 wargame counters from
+YAML in an existing component library, every gate green, and still
+got echelons, special symbols and colors wrong. **Before accepting a
+bulk draft, build a one-command montage, our render above its
+reference, one piece per family (`magick montage … -tile Nx2`), and
+read it.** That found every error class in seconds; a Sonnet pass
+then compared every face the same way and fixed them. When the fix
+touches shared components, prove shipped output unchanged by
+building a baseline worktree and diffing face by face
+(silver-bayonet `tools/face_diff.rb`).
+
 ## Why it works
 
 Three legs, all load-bearing:
