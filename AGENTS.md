@@ -226,6 +226,13 @@ Present a recommendation to the human before starting work.
   apart, and the request specs that prove each tier. Reference: dbb.
   Also published as a public gist:
   <https://gist.github.com/doolin/ff4a291b1d805cf3b3aad451e9036a99>.
+- **split-repo-migration** — Move a body of work into a repository
+  and agent of its own, and retire the source copy only after each
+  unit is compared from both sides: rulings and phases, the freeze,
+  history by `git filter-repo`, archived and re-minted tickets, the
+  target's per-unit comparison ticket and the source's independent
+  cross-check, and a held retirement ticket. Reference: dbb → aiml
+  (DBB-0647, ADR-0016, DBB-0656; AIML-0036).
 - **self-host-development-light** — Lightweight self-hosted project
   management using markdown files in `.development/` — one file per
   concern (roadmap, backlog, todo, changelog, decisions, requirements,
