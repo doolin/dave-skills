@@ -9,6 +9,21 @@ mechanical/lookup, **Sonnet** for ordinary judgment, **Fable-class** for
 ambiguous design/orchestration calls. "any" means it's a plumbing tool
 the class doesn't matter for.
 
+One mark says how an entry is reached (checked 2026-11-29 against
+`~/.claude/skills/`):
+
+- **[slash only]** — installed, with `disable-model-invocation: true`.
+  It does not appear in an agent's skill list and the Skill tool
+  will not load it. It runs when `/<name>` is typed, or the agent
+  reads the skill's `SKILL.md` and follows it by hand.
+
+An entry with no mark is in the agent's skill list.
+
+A dave-skill is installed by an absolute symlink from
+`~/.claude/skills/<name>` to `~/src/dave-skills/skills/<name>`. A
+skill this catalog names that no session has is missing its link:
+make the link, do not mark the entry.
+
 ---
 
 ## Orchestration & subagents
@@ -74,9 +89,10 @@ the class doesn't matter for.
   changed code. Quality only, no bug hunting. → Sonnet
 - **security-review** (skill) → security pass over pending branch changes.
   → Fable-class
-- **verify** / **run** (skills) → actually launch the app and observe a
-  change working (verify = confirm a fix/PR; run = just start/screenshot
-  it). Use before claiming something works. → Sonnet
+- **run** (skill) → actually launch the app and observe a change
+  working. Use before claiming something works. A separate **verify**
+  skill (confirm a fix/PR) was listed here; it was not in the session
+  skill list on 2026-11-29. → Sonnet
 - **watch-ci** (skill) → watch the latest GHA run on the branch until it
   finishes; launch in background right after every push. → any
 - **pr-watch-check** (skill) → watch ALL checks on the branch's PR, then
@@ -90,7 +106,7 @@ the class doesn't matter for.
   for the config policy and refactor design
 - **mece-review** (skill) → check a doc/category set for overlap and gaps
   (Mutually Exclusive, Collectively Exhaustive). → Sonnet+
-- **document-drift** (dave-skill) → audit a repo for stale docs: broken
+- **document-drift** (dave-skill) **[slash only]** → audit a repo for stale docs: broken
   cross-refs, outdated lists, orphaned mentions, doc-vs-code drift.
   Produces a report + optional fixes. Ideal after a big change. → Sonnet
 
@@ -135,7 +151,7 @@ the class doesn't matter for.
 - **pause-session** (dave-skill) → before stepping away, write a resume
   brief to `.development/next.md` with a paste-ready starter prompt.
   → Sonnet
-- **self-host-development-light** (dave-skill) → lightweight markdown
+- **self-host-development-light** (dave-skill) **[slash only]** → lightweight markdown
   project management in `.development/` (backlog, planning, todo,
   roadmap, saved plans). → any
 - **next-ticket** (dave-skill) → next available ticket id for the current
@@ -172,17 +188,18 @@ the class doesn't matter for.
 
 ## CI/CD & infra (Ruby/AWS/Solana stacks — see dave-skills)
 
-- **cicd-golden-pipeline** → reusable GHA pipeline with NIST SSDF / EO
+- **cicd-golden-pipeline** **[slash only]** → reusable GHA pipeline with NIST SSDF / EO
   14028 / OMB compliance: secrets scan, SBOM, OSCAL, provenance, S3,
   Solana attestation. → Fable-class to adapt
-- **inventium-cicd-pipeline** → house check/attest/deploy pipeline shape
+- **inventium-cicd-pipeline** **[slash only]** → house check/attest/deploy pipeline shape
   for adding/standardizing an Inventium repo. → Sonnet
-- **solana-cicd-hash** / **deploy-commit-sha** / **add-build-sha** →
-  attest a CI run on Solana; surface the deployed commit SHA on a page.
-  → Sonnet
-- **update-actions-node-version** → bump GHA to newer Node when
+- **solana-cicd-hash** **[slash only]** / **deploy-commit-sha**
+  **[slash only]** / **add-build-sha** → attest a CI run on Solana;
+  surface the deployed commit SHA on a page. → Sonnet
+- **update-actions-node-version** **[slash only]** → bump GHA to newer Node when
   deprecation warnings appear (pinned SHAs, Node24 workaround). → Haiku
-- **clubstraylight-lambda** / **clubstraylight-tech-debt** /
+- **clubstraylight-lambda** **[slash only]** /
+  **clubstraylight-tech-debt** **[slash only]** /
   **add-database-backup** / **add-shamrock-link** → clubstraylight AWS
   Lambda app creation, infra tech-debt tracking, and site-specific
   add-ons. → Sonnet
