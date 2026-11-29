@@ -55,6 +55,15 @@ BEFORE writing the research agent's brief.
   and failure mode (HTTP 403, DNS failure, paywall, expired
   cert) so the operator can visit manually. A blocked source
   is a finding, not an omission.
+- **Before writing "lost", search the site's mirrors.** A dead
+  site's files may survive on a mirror under another host (a
+  family's or a society's copy, an old free host such as
+  tripod). Find mirrors in the site's own links and in
+  full-text searches for its file names, and run the Wayback
+  CDX query for each host form; log each in the dead ends.
+  (silver-bayonet, 2026-11-28: Vĩnh Lộc's parts I and III,
+  recorded as never archived on generalhieu.com, were on
+  nguyentin.tripod.com's 2023 captures.)
 - Provenance records for anything downloaded.
 
 ## Non-negotiables
@@ -83,6 +92,13 @@ BEFORE writing the research agent's brief.
   that DOES need care: whether the item genuinely is a
   federal work (embedded press photos are not).
 - **Unverifiable license → catalogue, don't download.**
+  Superseded where a project's owner rules otherwise:
+  "Copyright is my business to deal with not yours"
+  (silver-bayonet, 2026-11-28). There, download and commit
+  everything, and record the item in the project's copyright
+  follow-up list (silver-bayonet: `.development/backlog.md`).
+  This rule is about holding a private research copy only; the
+  deliverable text policy above still governs what ships.
 - **Research agents return findings; they do not commit and
   do not edit existing files.** The orchestrating session
   reviews and commits with co-author credit.
