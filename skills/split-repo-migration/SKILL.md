@@ -1,6 +1,6 @@
 ---
 name: split-repo-migration
-description: The general process for moving a body of work (a course, a tool, a site) out of one repository into a new one with its own resident agent, and retiring the source copy one unit at a time after each unit has been compared from both sides. Covers the rulings and phases, the freeze, carrying history, tickets and governing documents, the per-unit comparison the target writes and the source cross-checks, and the per-unit retirement. Use when planning or running a split, or when asked to compare or retire a moved unit. Repository-specific steps belong in a skill committed in the source repository.
+description: The general process for moving a body of work (a course, a tool, a site) out of one repository into a new one with its own resident agent, and retiring the source copy one unit at a time after each unit has been compared from both sides. Covers the rulings and phases, the freeze, carrying history, tickets and governing documents, the per-unit comparison the target writes and the source cross-checks, the per-unit retirement, the remainder in one pass, and the moved-ticket table. Use when planning or running a split, or when asked to compare or retire a moved unit. Repository-specific steps belong in a skill committed in the source repository.
 ---
 
 # Split-repository migration
@@ -230,6 +230,13 @@ and looks where the target's method did not.
 Each unit leaves the source on its own green light, in commits small
 enough to revert one at a time.
 
+0. **Pick a unit nothing else loads.** Before choosing the next unit,
+   list what imports each candidate's code and what links into it:
+   other units, decks, symlinks, specs that enumerate units. A unit
+   whose modules other units import cannot leave whole; its shared
+   core stays until the last user goes, so units nobody imports go
+   first. One inventory of all candidates at once costs less than
+   finding the dependency mid-removal.
 1. **Record the green light** on the retirement ticket: the words and
    the date, which unit it covers, and that the rest stays held. Note
    the last source commit that holds the whole unit, so the target's
@@ -243,15 +250,29 @@ enough to revert one at a time.
    that names the unit. A coverage allow-list is the trap: with the
    tests gone and the code still listed, the code measures 0% and
    fails its threshold, so the include line leaves with the tests.
-   Read the coverage report before the code goes, since a removed spec
-   may have been the only cover for shared code.
+   A glob that still matches files whose tests left is the same trap;
+   narrow it to the files that stay. Read the coverage report before
+   the code goes, since a removed spec may have been the only cover
+   for shared code. Configuration the code still needs to load stays:
+   an import alias leaves with the code if any remaining file, or a
+   test that loads every module, imports through it. An example that
+   lists the units by exact value leaves here too, since the code
+   commit would turn it red; the address spec brings it back shorter.
+   Specs that covered shared code only through the unit are repointed
+   at something that stays, in this commit, and seen red.
 4. **Code next**, in its own commit: the unit's directory, its
    controller and template, its entry in any table held in code, and
    its import pin. Code the unit imports from another unit stays.
+   Where the coverage floor is line-level across the whole application
+   (a 100% Ruby gate), a server-side unit's spec and code cannot leave
+   apart: either alone breaks the floor or the suite. They leave
+   together, and the commit says why.
 5. **The address spec last**, in its own commit: the address behaves
    as decided in step 2, and the navigation lists the remaining units
    by exact value. See it fail against the previous commit's code
-   first, then restore the tree and check `git status`.
+   first, then restore the tree and check `git status`. When the whole
+   page leaves next, skip it for the unit and write one spec for the
+   page's own removal instead.
 6. **Leave other units' files alone.** A passing mention of the
    retired unit in another unit's frozen text leaves with that unit.
 7. **The target checks itself, before against after.** Nothing in the
@@ -259,6 +280,53 @@ enough to revert one at a time.
    before record (the captures from cross-check step 7), not against
    the source. How the target proves it no longer reaches into the
    source is the target agent's to decide.
+
+### The short cross-check
+
+A green light can waive the target's comparison ticket ("the target
+can follow behind from the history"). The source still runs the cheap
+half before removing: diff every file of the unit against the target's
+copy, and capture both pages with the target's own capture tool, so
+the source's capture and the target's before record have the same
+format and compare byte for byte. Expect chrome differences (a site
+bar over the region, a one-pixel offset) and identical text, canvas
+data and console. To check that whole directories moved, compare git
+blob hashes (`git ls-tree -r` on both sides): one command per side
+answers what dozens of diffs would.
+
+### The remainder in one pass
+
+Once the remaining units no longer need comparing one at a time, they
+can leave on one green light, in commits by kind, each gated:
+
+1. Teach the reference checker about moved tickets first (below).
+2. Tests of the client-side code, with any spec repointed off the
+   unit's code.
+3. The page that serves the units, its route, its navigation link and
+   their specs together. Screenshot baselines that show the navigation
+   change with it; look at the difference image, then refresh them.
+4. Anything that links into the code (decks, symlinks) before the code
+   it links to, so no commit holds a dangling link.
+5. The client-side code, its pins and aliases.
+6. Vendored assets and their tooling, with their specs.
+7. Documents and papers the target holds copies of.
+8. The live tickets, with the moved-ticket table.
+9. Standing documents that used the material as their examples, then
+   close the retirement ticket.
+
+Open questions the plan left for the green light are answered by it at
+their recommendations; write that down, open to correction.
+
+### Moved tickets
+
+Live tickets carried to the target are removed from the source once
+their work has left, and about as many citations of them remain in done
+tickets and governing documents, which are never edited. Keep a table
+in the source (`.development/MOVED.md`: source id, target id, title) and
+have the reference checker count an id in its first column as resolved.
+A citation then leads to where the ticket went instead of reading as
+broken. Check the carried copies first: the target has each one, and
+no source commit touched them after the carry.
 
 ## Non-negotiables
 
@@ -275,7 +343,11 @@ enough to revert one at a time.
 - Every difference in the third list gets a ruling; none is closed by
   the agent that found it.
 - Specs and production code leave in separate commits, and the gate
-  passes after each.
+  passes after each, except where the coverage floor makes that
+  impossible (step 4); that commit says so.
+- Nothing the source keeps loses a dependency: check what stays (the
+  editor, the pages, the deck system) against every removal before it
+  is committed.
 
 ## Traps
 
@@ -302,6 +374,17 @@ enough to revert one at a time.
 - **A canvas the code does not draw yet compares equal.** Report it as
   showing nothing about drawing, and point to the ticket for the
   drawing work.
+- **A gate that fails everywhere at once is the environment.** Hundreds
+  of unrelated failures with "database is locked" mean another suite
+  (a profiler run, another session) holds the test database; find the
+  holder (`lsof`), wait for it, rerun. A run that takes many times its
+  usual length with browser examples failing means the machine slept;
+  rerun the failures alone, then the gate. Neither is a reason to doubt
+  the removal.
+- **A consent token can expire while its approval waits.** If commits
+  are gated by a short-lived token, an approval left open past its
+  lifetime refuses the commit; rerun the same commit for a fresh
+  approval rather than overriding.
 - **Carried tickets cite the source's documents by the source's
   numbers.** The translation table resolves them; the target fixes
   them in its own tickets.
