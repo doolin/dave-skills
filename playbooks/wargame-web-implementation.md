@@ -85,6 +85,24 @@ Expect roughly one ruling per two pages of rules text.
 8. **Hidden information is a UI concern, not a security one**,
    for two players who know each other. Say so in the README so
    nobody mistakes the relay for a trusted server.
+9. **A combat result is a debt, not a dialog.** The engine applies
+   what the rule fixes (the lead unit's step, its Fatigue) and
+   records the rest as owed, per hex and side; the owner pays with
+   the ordinary actions (lose a step, retreat), the engine counting
+   each against the debt and the rule's limits, and the next combat
+   and the end of the phase are refused while anything is unpaid.
+   One model then serves every combat type and bombardment, with no
+   loss picker and no modal state. Reference: `~/src/silver-bayonet`
+   `webgame/crates/rules/src/results.rs` (Scenario P, R3, R50).
+10. **A phase's sub-steps are stored state, one action each.** Where
+   the sequence says "declare all, then the other side answers, then
+   resolve" (bombardment, then Air Defense Fire), the declarations are
+   kept in state, the answer is its own action, and one roll resolves
+   them all. Declarations freeze once anything is answered, and the phase
+   holds while one is open. Where a fire is allotted and rolled in a
+   single action, the other side's answer rides on the allotment as a
+   flag and adds its own dice. Reference: `~/src/silver-bayonet`
+   `webgame/crates/rules/src/bombardment.rs` (B31–B33).
 
 ## Stages
 
