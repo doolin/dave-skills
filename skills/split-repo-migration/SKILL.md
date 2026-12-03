@@ -64,7 +64,10 @@ a spike, a thin end-to-end slice, then volume, retirement last.
 0. **Rulings.** Each recorded on the move ticket with its date: target
    repository and prefix, resident agent, serving model, layout,
    history, ticket policy, which live tickets move, what the source
-   keeps (a link, a tab), CI and attestation.
+   keeps (a link, a tab), CI and attestation. One more covers every
+   unit: what a comparison finds in the source and not in the target
+   is carried, and leaving it behind needs a ruling of its own. Asked
+   once here, it is not asked again for each unit.
 1. **Spike** on a throwaway tree: build the hardest unit and one of each
    other kind in the target's shape. Output is a go or a conditional
    no-go and corrections to the later phases. A question the spike
@@ -72,13 +75,27 @@ a spike, a thin end-to-end slice, then volume, retirement last.
    assumption.
 2. **Provision** the target to its family's standard (AGENTS.md,
    `.development/` full form, hooks, gate, CI) with one placeholder
-   page taken through build, test, serve and a deploy dry run.
+   page taken through build, test, serve and a deploy dry run. The
+   allow rules both agents need are written here, before the first
+   comparison: one unit's comparison is about sixty read-only commands,
+   and each one without a rule is an approval given by hand.
 3. **Lift.** The freeze starts here. Extract history, then one ticket
-   per unit, each green on its own. Carry documents and tickets.
+   per unit, each green on its own. Carry documents, tickets, the
+   source agent's memory and the source's checks. Before any unit is
+   retired, the target takes a record of every page and commits it
+   (see "Page records").
 4. **Cutover.** The target serves and deploys; public addresses do not
    move; the source links out.
 5. **Retire** the source copy one unit at a time, each after its
    comparison and its own green light. See "Retiring a unit".
+6. **Finish the target.** The move is not finished when the source
+   closes its retirement. The target still holds lines owed on its
+   comparison tickets, changes that left every test green, references
+   that point back at the source, and tools the source had and the
+   target lacks. That work is an epic of its own (eighteen tickets in
+   one move), and its exit is: every owed line done or ruled on,
+   nothing in the target reads the source, and the copies kept for
+   reference are deleted.
 
 ## Carrying history, tickets and documents
 
@@ -98,11 +115,49 @@ a spike, a thin end-to-end slice, then volume, retirement last.
 - **Live tickets** are re-minted under the target's prefix with a
   "Formerly <old id>" banner and their text unchanged. A translation
   table (`.development/archive/<source>/CARRIED.md`) maps old ids to
-  new. Ids inside carried text stay the source's.
+  new. Ids inside carried text stay the source's. The frontmatter is
+  the exception: tools read those fields, so document and ticket
+  numbers there are translated to the target's at the carry.
 - **Governing documents** (PRD, ADR, design) are copied under the
   target's numbering, with the originals kept unchanged in the archive.
   The source's copies get status `Transferred`, a change-log line and a
   banner pointing at the target; their requirements are not edited.
+- **The source agent's memory.** The target cannot read it (fact 1),
+  so it is an item of the plan with a ticket in the source: copies of
+  each note about the moved work, put where the target can read them,
+  sorted into what only the target needs, what both keep, and what
+  moves with a later unit. The target checks each note against its
+  own code before writing it down, in its own paths, and the source
+  deletes its originals after that. Left unplanned, it shows up as an
+  owed line on every comparison ticket.
+- **The source's checks.** List every lint, gate and CI step in the
+  source that read the moved files. Each gets a counterpart in the
+  target or a ruling that it is dropped. T5 asks the same question
+  unit by unit; a check that covered all the units at once (a template
+  lint, a version check) belongs to no unit and is found late.
+
+## Page records
+
+A record is what a page shows, captured by the target from its own
+build: the content region's text, a digest of each canvas, the
+console, the dimensions. It is what the target compares itself with
+after a removal (retirement step 7), and it is what makes a removal
+safe when a comparison ticket is waived or follows behind.
+
+- **Committed before any green light.** A unit removed before its
+  comparison exists can still be answered for if its record is already
+  in the target's history. Make "records committed" the condition for
+  the first green light.
+- **Two takes before a record is trusted.** Take each record twice and
+  compare. A page that draws from `Math.random`, or is captured before
+  layout has finished, gives two different records; it needs a seed or
+  a longer wait first. In one move a third of the pages did.
+- **Say what a record cannot show.** A record taken at load shows that
+  the page loads and draws its first view. Tabs and slides need a pass
+  that clicks through them, and a drag is in no record.
+- **Text and digests, not images.** A SHA-256 of each canvas compares
+  as well as a screenshot and costs nothing in git; a deck's slides as
+  images are megabytes.
 
 ## The per-unit comparison
 
@@ -173,7 +228,9 @@ T so the source's numbered steps below keep their numbers.
   it works where it now lives. Read the coverage report for files it
   counts as empty: a module of re-exports has no statement to measure,
   so its 100% is 0 of 0 and only its tests say anything about it
-  (fact 7).
+  (fact 7). Read coverage file by file as well: a test file can be
+  green and run none of its module, when it calls only the helper
+  functions the file exports and never the class.
 - **T7. See each carried test file fail once.** Change one line of the
   code under test, watch the file's tests go red, restore the line.
   Record the change made and the number of tests that failed.
@@ -185,9 +242,18 @@ T so the source's numbered steps below keep their numbers.
     the diff of the unit against the source empty, and the unit's
     tests green. A restored line that differs by whitespace passes the
     tests and still leaves the two copies unequal.
+  - **One list, one run.** Past a few units, keep the changes as a
+    list (file, text to find, replacement, test command) and have a
+    tool make each, run its tests, print a table and restore from
+    git. In one move about one change in four left every test green.
 - **T8. Record the method**: the commands, the exclusions, and both
   trees' branch and state (clean, level with origin). The source's
   step 3 depends on knowing what the search left out.
+
+T1 to T4 need the source's copy and are done before the unit is
+removed, or afterwards against the commit recorded at the green light
+(retirement step 1). T5 to T8 are about the target and can follow a
+removal.
 
 ### Source side: the cross-check
 
@@ -236,7 +302,9 @@ enough to revert one at a time.
    whose modules other units import cannot leave whole; its shared
    core stays until the last user goes, so units nobody imports go
    first. One inventory of all candidates at once costs less than
-   finding the dependency mid-removal.
+   finding the dependency mid-removal. The search is for each
+   candidate's import path, in both repositories; a search for its
+   spelling finds mentions and misses imports.
 1. **Record the green light** on the retirement ticket: the words and
    the date, which unit it covers, and that the rest stays held. Note
    the last source commit that holds the whole unit, so the target's
@@ -332,6 +400,8 @@ no source commit touched them after the carry.
 
 - Nothing is deleted from the source without an explicit green light
   for that unit, recorded with its date on the retirement ticket.
+- No unit gets a green light before the target's record of its pages
+  is committed.
 - No work on moved material in the source after the freeze.
 - Neither agent writes in the other's tree. A request to change the
   other repository goes to its agent, or is left uncommitted for it to
@@ -357,7 +427,22 @@ no source commit touched them after the carry.
   separately (step 3).
 - **Copies kept for reference read as the target's own.** A target
   that keeps exact copies of the source's files for reference finds
-  the source's text when it searches itself.
+  the source's text when it searches itself. "Identical to the kept
+  copy" also gets read as "runs", and a kept spec runs nowhere. Map
+  every example in the kept copies to a running one by what it
+  asserts, port the ones with no running form, then delete the copies.
+  One such map found 17 examples with no running form, a whole check
+  among them.
+- **The other tree moves under the reader.** Once the source starts
+  removing, a path read from its working tree may be gone or changed.
+  Read it at a commit (`git -C <source> show <sha>:<path>`). After the
+  source closes, read its last commits too: they remove what belonged
+  to no unit (a vendored library, a version check, documents), and the
+  target learns what it now lacks from them.
+- **A task that had a spec becomes a script that has none.** A rake
+  task or job in the source was covered by the source's suite. Ported
+  as a script, it is covered by nothing unless its logic is put in a
+  class a spec can reach, with the script left as a few lines.
 - **Running the target's tools writes into its tree.** Test reporters
   and coverage write files at the root they are given. Send them to a
   scratch directory and check `git status` in both trees afterwards.
@@ -387,7 +472,8 @@ no source commit touched them after the carry.
   approval rather than overriding.
 - **Carried tickets cite the source's documents by the source's
   numbers.** The translation table resolves them; the target fixes
-  them in its own tickets.
+  them in its own tickets. In frontmatter they are fixed at the carry
+  (see "Live tickets"), since tools read those fields.
 - **Moving the source's directory moves the source agent's working
   directory.** A check that renames the source repository to put it
   out of reach is run only while no session is working there.
@@ -406,3 +492,7 @@ One unit's comparison takes about 25 commands by hand. A tool that,
 given a unit key, prints the four lists, the source's commits since the
 lift, the unit's imports and any swept file it could not place would
 serve T1 to T4 and cross-check steps 1 and 2.
+
+T7's list-and-run tool and the page-record capture exist in one target
+repository (`bin/see-red` and `bin/capture` in aiml). Neither is
+general yet.
