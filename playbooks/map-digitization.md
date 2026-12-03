@@ -491,6 +491,9 @@ Reference implementation: `~/src/silver-bayonet` (`tools/lib.rb`,
   back through the mask. Clean at 1:1 on open terrain; smears under
   large lettering and across dense town blocks, which is where a
   texture-aware inpaint or vector town art takes over.
+- **Terrain review tiles**, one per hex for readers and reviewers:
+  the `hex-review-tiles` skill (print untouched beside a lettered
+  legend, `tiles.json` back to sheet pixels).
 - **Text harvest on gridded tiles**: 2× tiles, a magenta line every
   50 sheet px with the coordinate printed at both ends of every line
   (fontconfig names fail in this ImageMagick; pass a font file), one

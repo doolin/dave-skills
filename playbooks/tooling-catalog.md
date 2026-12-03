@@ -183,6 +183,13 @@ make the link, do not mark the entry.
   section's sub-sections, or a switcher above a strip: one `<nav>` per
   tier, current tab per tier, child tiers rendered by the parent, panel
   tabs kept apart, request specs per tier. Reference: dbb. → Sonnet+
+- **hex-review-tiles** (dave-skill) → before a terrain harvest by
+  agents, a terrain checklist, or a page that sets a program's reading
+  of a hex map beside the print: one 2× tile per hex, the print
+  untouched beside a legend (outline, sides A–F, neighbours), with
+  metadata mapping tile pixels back to the sheet. Reference:
+  silver-bayonet `tools/terrain.rb tiles`. → any to run; Sonnet to
+  port to a new map's graph
 - **DesignSync** → sync a claude.ai design system into the project (read
   the `/design-sync` skill before using). → Sonnet+
 

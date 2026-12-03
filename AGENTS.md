@@ -219,6 +219,15 @@ Present a recommendation to the human before starting work.
   bundled template. Reference: bong-son's vocabulary review. Also
   published as a public gist:
   <https://gist.github.com/doolin/3ab9b735dbc378cca2207497fabfafcd>.
+- **hex-review-tiles** — One review tile per hex of a hex map, cut
+  from the sheet's original pixels at 2×: the print untouched beside a
+  faded legend with the hex outline, sides lettered A–F and neighbours
+  numbered, plus a `tiles.json` mapping tile pixels back to the sheet.
+  For reader agents harvesting terrain, review pages, and a person
+  checking a program's reading of the map against the print. Covers
+  the edge rules (off-area neighbours, crops past the sheet), the
+  ImageMagick call, where tiles live, and the check before use.
+  Reference: silver-bayonet `tools/terrain.rb tiles`.
 - **tab-strip-navigation** — Hierarchical tab-strip navigation in a
   server-rendered app: one `<nav>` per tier, one current tab per tier,
   child tiers rendered by their parent, capability filtering and
