@@ -104,6 +104,28 @@ Expect roughly one ruling per two pages of rules text.
    flag and adds its own dice. Reference: `~/src/silver-bayonet`
    `webgame/crates/rules/src/bombardment.rs` (B31–B33).
 
+11. **A game played on paper or in VASSAL is a test of the engine,
+   and of itself.** Drive its decoded record through the engine as
+   the board shows it. A refused action is applied by override and
+   kept; every refusal must be explained in a committed file, by
+   session, log entry and rule. The file sorts each refusal into one
+   of five kinds: a recorded departure, a known mistake, an
+   ambiguity, a card changed since, or a new finding. The test fails
+   on an unexplained refusal or an explanation with no refusal. A new
+   finding is unverified until a person checks it: the engine is as
+   likely to be wrong as the players. On Scenario P, three of four
+   "overlong moves" were the engine charging terrain where a road
+   crossed the side. Where the record is the truth, compare rather
+   than apply: run the engine's own resolution of a phase (recovery,
+   say) against what the record did and report each difference, so
+   the engine's board never drifts from the record's. Then put the
+   engine's reading beside the print for a person to
+   calibrate: every hex and side with its computed cost, next to its
+   tile (`hex-review-tiles` skill). Reference: `~/src/silver-bayonet`
+   `webgame/crates/rules/tests/game_one.rs`,
+   `deep_dives/scenario-p/game-1/engine-findings.yml`, and the page's
+   Game 1 and Moves views.
+
 ## Stages
 
 1. **Read everything first** (Opus). The full rules text, the
