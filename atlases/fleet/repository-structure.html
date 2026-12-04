@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repository structure — fleet management atlas</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../atlas.css">
+</head>
+<body>
+<header class="chrome">
+<nav class="site" aria-label="Straylight">
+<a class="home" href="../../index.html">Straylight</a>
+<a href="../../kb/index.html">knowledge base</a>
+<a href="../../audits/index.html">audits</a>
+<a href="../../atlases/index.html" aria-current="true">atlases</a>
+<a href="../../presentations/index.html">presentations</a>
+<a href="../../quizzes/index.html">quizzes</a>
+<a href="../../search">search</a>
+</nav>
+<nav aria-label="Atlases">
+<a class="home" href="../index.html">atlases</a>
+<span class="group">
+<a href="../harness/claude-code-permissions.html">harness</a>
+<a href="../macos-apps/index.html">macos-apps</a>
+<a href="../aws/index.html">aws</a>
+<a href="../cicd/index.html">cicd</a>
+<a href="../fleet/index.html" aria-current="true">fleet</a>
+</span>
+</nav>
+<nav class="pages" aria-label="fleet atlas">
+<a href="index.html">index</a>
+<a href="onboarding.html">onboarding</a>
+<span aria-current="page">repository structure</span>
+</nav>
+</header>
+
+<header>
+  <div class="wrap">
+    <p class="kicker"><a href="../index.html">Atlases</a> · <a href="index.html">Fleet management</a> · repository structure</p>
+    <h1>Repository structure</h1>
+    <p class="lede">Fifteen repositories rebuild a printed game, or make play aids for one, from scans or photographs. They do the same jobs under different names: five directory names for the source material, three places for Ruby code, eight for output. This page lists what each repository has at its top level, by job and by repository. No standard layout has been decided.</p>
+    <div class="observed">
+      <dl>
+        <dt>subject</dt><dd>The top-level files and directories of fifteen rebuild and play-aid repositories under <code>~/src</code>, and the directions given so far on what a standard layout holds.</dd>
+        <dt>version observed</dt><dd>Each repository's working tree as listed by <code>ls</code> on 2026-12-03. Names beginning with a dot are not in the listing, so <code>.development/</code>, <code>.claude/</code>, and <code>.gitignore</code> are not on this page.</dd>
+        <dt>sources</dt><dd><a href="#sources">O1 the listing</a>, <a href="#sources">G1 the graph</a>, and the tickets by id. A row with no mark is observed.</dd>
+        <dt>change record</dt><dd><a href="#changes">§7</a>.</dd>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <ol>
+      <li><a href="#by-job">By job</a></li>
+      <li><a href="#by-repo">By repository</a></li>
+      <li><a href="#counts">Counts</a></li>
+      <li><a href="#directions">Directions on a standard layout</a></li>
+      <li><a href="#relations">Relationships</a></li>
+      <li><a href="#gaps">Gaps and unverified claims</a></li>
+      <li><a href="#changes">Change record</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </div>
+</nav>
+
+<section id="by-job">
+  <div class="wrap">
+    <h2>§1</h2>
+    <p class="h2big">By job</p>
+    <p class="sub">Each job a rebuild does, the names in use for it at the top level, and the repositories that use each name. A repository's name links to its row in §2.</p>
+    <div class="tbl"><table>
+      <tr><th>job</th><th>name in use</th><th>repositories</th></tr>
+      <tr><td rowspan="6">source material</td><td><code>original/</code></td><td><a href="#ttmi">ttmi-first-indochina-war</a>, <a href="#sabotage">sabotage-1943</a>, <a href="#bloodtree">bloodtree-rebellion</a></td></tr>
+      <tr><td><code>original-scans/</code></td><td><a href="#ww">ww-dien-bien-phu</a>, <a href="#clf">clf-dien-bien-phu</a>, <a href="#sgp">sgp-linebacker-2</a></td></tr>
+      <tr><td><code>original-scan/</code></td><td><a href="#ifw">ifw-street-without-joy</a></td></tr>
+      <tr><td><code>scans/</code></td><td><a href="#vs">vs-nguyen-hue</a></td></tr>
+      <tr><td><code>reference/</code></td><td><a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>images/</code>, or a file at the root</td><td><a href="#gs">gs-viet-nam</a>, <a href="#gunslinger">gunslinger</a>, <a href="#company">company-war</a></td></tr>
+      <tr><td rowspan="3">Ruby code</td><td><code>lib/</code> with a gemspec</td><td><a href="#ttmi">ttmi-first-indochina-war</a>, <a href="#yotr">year-of-the-rat</a>, <a href="#fosv">fall-of-south-vietnam</a></td></tr>
+      <tr><td><code>tools/</code></td><td><a href="#clf">clf-dien-bien-phu</a>, <a href="#ifw">ifw-street-without-joy</a>, <a href="#vs">vs-nguyen-hue</a>, <a href="#sgp">sgp-linebacker-2</a>, <a href="#bloodtree">bloodtree-rebellion</a>, <a href="#company">company-war</a>, <a href="#recon">recon-team-vietnam</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>scripts/</code></td><td><a href="#ww">ww-dien-bien-phu</a>; <a href="#sabotage">sabotage-1943</a> (Python)</td></tr>
+      <tr><td rowspan="3">tests</td><td><code>spec/</code></td><td><a href="#ttmi">ttmi-first-indochina-war</a>, <a href="#yotr">year-of-the-rat</a>, <a href="#fosv">fall-of-south-vietnam</a>, <a href="#ww">ww-dien-bien-phu</a>, <a href="#vs">vs-nguyen-hue</a>, <a href="#sgp">sgp-linebacker-2</a>, <a href="#bloodtree">bloodtree-rebellion</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>tests/</code></td><td><a href="#sabotage">sabotage-1943</a></td></tr>
+      <tr><td>none at the top level</td><td><a href="#clf">clf-dien-bien-phu</a>, <a href="#ifw">ifw-street-without-joy</a>, <a href="#company">company-war</a>, <a href="#recon">recon-team-vietnam</a>, <a href="#gs">gs-viet-nam</a>, <a href="#gunslinger">gunslinger</a></td></tr>
+      <tr><td rowspan="8">output</td><td>files at the root</td><td><a href="#yotr">year-of-the-rat</a>, <a href="#fosv">fall-of-south-vietnam</a>, <a href="#sabotage">sabotage-1943</a>, <a href="#gs">gs-viet-nam</a>, <a href="#gunslinger">gunslinger</a></td></tr>
+      <tr><td><code>renders/</code></td><td><a href="#ttmi">ttmi-first-indochina-war</a></td></tr>
+      <tr><td><code>out/</code></td><td><a href="#company">company-war</a></td></tr>
+      <tr><td><code>output/</code></td><td><a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>build/</code></td><td><a href="#sgp">sgp-linebacker-2</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>dist/</code></td><td><a href="#sgp">sgp-linebacker-2</a></td></tr>
+      <tr><td><code>proof/</code></td><td><a href="#bloodtree">bloodtree-rebellion</a></td></tr>
+      <tr><td><code>svg/</code>, <code>pdf/</code></td><td><a href="#recon">recon-team-vietnam</a>; <a href="#gs">gs-viet-nam</a></td></tr>
+      <tr><td rowspan="5">work on one component</td><td><code>map/</code></td><td><a href="#ttmi">ttmi-first-indochina-war</a>, <a href="#ww">ww-dien-bien-phu</a>, <a href="#clf">clf-dien-bien-phu</a>, <a href="#ifw">ifw-street-without-joy</a>, <a href="#vs">vs-nguyen-hue</a>, <a href="#sgp">sgp-linebacker-2</a>, <a href="#bloodtree">bloodtree-rebellion</a>, <a href="#company">company-war</a>, <a href="#recon">recon-team-vietnam</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>counters/</code></td><td><a href="#vs">vs-nguyen-hue</a>, <a href="#sgp">sgp-linebacker-2</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>rules/</code></td><td><a href="#clf">clf-dien-bien-phu</a>, <a href="#sgp">sgp-linebacker-2</a></td></tr>
+      <tr><td><code>main-rules/</code></td><td><a href="#vs">vs-nguyen-hue</a>, <a href="#gs">gs-viet-nam</a></td></tr>
+      <tr><td><code>extraction/</code></td><td><a href="#ifw">ifw-street-without-joy</a>, <a href="#bloodtree">bloodtree-rebellion</a></td></tr>
+      <tr><td rowspan="3">notes</td><td><code>docs/</code></td><td><a href="#ttmi">ttmi-first-indochina-war</a>, <a href="#yotr">year-of-the-rat</a>, <a href="#fosv">fall-of-south-vietnam</a>, <a href="#sabotage">sabotage-1943</a>, <a href="#ww">ww-dien-bien-phu</a>, <a href="#vs">vs-nguyen-hue</a>, <a href="#sgp">sgp-linebacker-2</a>, <a href="#recon">recon-team-vietnam</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>doc/</code></td><td><a href="#bloodtree">bloodtree-rebellion</a></td></tr>
+      <tr><td>files at the root (<code>HANDOFF.md</code>, <code>NEXT.md</code>, <code>MEMORY-SEED.md</code>, <code>HEXAGON-NOTES.md</code>, <code>lessons-learned.md</code>, <code>LEXICON.md</code>)</td><td><a href="#fosv">fall-of-south-vietnam</a>, <a href="#sabotage">sabotage-1943</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td rowspan="3">build entry</td><td><code>Rakefile</code></td><td><a href="#ttmi">ttmi-first-indochina-war</a>, <a href="#yotr">year-of-the-rat</a>, <a href="#fosv">fall-of-south-vietnam</a>, <a href="#sabotage">sabotage-1943</a></td></tr>
+      <tr><td><code>Makefile</code></td><td><a href="#ww">ww-dien-bien-phu</a>, <a href="#sgp">sgp-linebacker-2</a>, <a href="#gs">gs-viet-nam</a>, <a href="#gunslinger">gunslinger</a></td></tr>
+      <tr><td>neither at the root</td><td><a href="#clf">clf-dien-bien-phu</a>, <a href="#ifw">ifw-street-without-joy</a>, <a href="#vs">vs-nguyen-hue</a>, <a href="#bloodtree">bloodtree-rebellion</a>, <a href="#company">company-war</a>, <a href="#recon">recon-team-vietnam</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td rowspan="2">web game</td><td><code>webgame/</code></td><td><a href="#sgp">sgp-linebacker-2</a>, <a href="#sb">silver-bayonet</a></td></tr>
+      <tr><td><code>engine/</code></td><td><a href="#sabotage">sabotage-1943</a></td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="by-repo">
+  <div class="wrap">
+    <h2>§2</h2>
+    <p class="h2big">By repository</p>
+    <p class="sub">One row per repository, in the order of §1's first mention. The name links to the repository on GitHub, from its entry in the knowledge graph (G1).</p>
+    <div class="tbl"><table>
+      <tr><th>repository</th><th>sources</th><th>code</th><th>tests</th><th>output</th><th>components</th><th>build entry</th><th>notes</th></tr>
+      <tr id="ttmi"><td><a href="https://github.com/doolin/ttmi-first-indochina-war">ttmi-first-indochina-war</a></td><td><code>original/</code></td><td><code>lib/</code>, <code>exe/</code>, <code>bin/</code>, <code>sig/</code>, a gemspec, <code>Gemfile</code></td><td><code>spec/</code></td><td><code>renders/</code></td><td><code>map/</code></td><td><code>Rakefile</code></td><td><code>docs/</code></td></tr>
+      <tr id="sabotage"><td><a href="https://github.com/doolin/sabotage-1943">sabotage-1943</a></td><td><code>original/</code></td><td>Python: <code>scripts/</code>, <code>engine/</code>, <code>dev/</code>, <code>pyproject.toml</code>, two requirements files</td><td><code>tests/</code></td><td>three SVGs, a JSON graph, and an HTML page at the root</td><td>none</td><td><code>Rakefile</code></td><td><code>docs/</code>, <code>NEXT.md</code></td></tr>
+      <tr id="bloodtree"><td><a href="https://github.com/doolin/bloodtree-rebellion">bloodtree-rebellion</a></td><td><code>original/</code></td><td><code>tools/</code>, <code>Gemfile</code></td><td><code>spec/</code></td><td><code>proof/</code></td><td><code>map/</code>, <code>extraction/</code>, <code>research/</code></td><td>none</td><td><code>doc/</code>; no README</td></tr>
+      <tr id="ww"><td><a href="https://github.com/doolin/ww-dien-bien-phu">ww-dien-bien-phu</a></td><td><code>original-scans/</code></td><td><code>scripts/</code>, <code>Gemfile</code></td><td><code>spec/</code></td><td>none at the top level</td><td><code>map/</code></td><td><code>Makefile</code></td><td><code>docs/</code></td></tr>
+      <tr id="clf"><td><a href="https://github.com/doolin/clf-dien-bien-phu">clf-dien-bien-phu</a></td><td><code>original-scans/</code></td><td><code>tools/</code></td><td>none</td><td>none at the top level</td><td><code>map/</code>, <code>rules/</code></td><td>none</td><td>no README, no <code>COMMONS.md</code></td></tr>
+      <tr id="sgp"><td>sgp-linebacker-2 (hosted outside the primary account)</td><td><code>original-scans/</code>, <code>extracted-screenshots/</code></td><td><code>tools/</code>, <code>Gemfile</code></td><td><code>spec/</code></td><td><code>build/</code>, <code>dist/</code></td><td><code>map/</code>, <code>counters/</code>, <code>rules/</code>, <code>cover/</code>, <code>editions/</code>, <code>webgame/</code></td><td><code>Makefile</code></td><td><code>docs/</code>, <code>readme.md</code></td></tr>
+      <tr id="ifw"><td><a href="https://github.com/doolin/ifw-street-without-joy">ifw-street-without-joy</a></td><td><code>original-scan/</code></td><td><code>tools/</code>, <code>Gemfile</code></td><td>none</td><td>none at the top level</td><td><code>map/</code>, <code>extraction/</code></td><td>none</td><td>no README</td></tr>
+      <tr id="vs"><td><a href="https://github.com/doolin/vs-nguyen-hue">vs-nguyen-hue</a></td><td><code>scans/</code></td><td><code>tools/</code></td><td><code>spec/</code></td><td>none at the top level</td><td><code>map/</code>, <code>counters/</code>, <code>main-rules/</code>, <code>cover/</code>, <code>andrew-site/</code></td><td>none</td><td><code>docs/</code>, <code>README.org</code></td></tr>
+      <tr id="sb"><td><a href="https://github.com/doolin/silver-bayonet">silver-bayonet</a></td><td><code>reference/</code></td><td><code>tools/</code>, <code>lib/</code>, <code>bin/</code>, <code>Gemfile</code></td><td><code>spec/</code></td><td><code>output/</code>, <code>build/</code></td><td><code>map/</code>, <code>counters/</code>, <code>forms/</code>, <code>companion/</code>, <code>scenarios/</code>, <code>deep_dives/</code>, <code>pages/</code>, <code>data/</code>, <code>webgame/</code></td><td>none at the root; a Makefile in each component</td><td><code>docs/</code>, <code>LEXICON.md</code></td></tr>
+      <tr id="gs"><td><a href="https://github.com/doolin/gs-viet-nam">gs-viet-nam</a></td><td><code>images/</code>, <code>game-science-viet-nam/</code>, a PDF at the root</td><td>none; LaTeX at the root</td><td>none</td><td><code>rules.pdf</code> at the root, <code>pdf/</code></td><td><code>main-rules/</code>, <code>appendix/</code>, <code>clarification/</code>, <code>commentary-cards/</code></td><td><code>Makefile</code></td><td>none</td></tr>
+      <tr id="gunslinger"><td><a href="https://github.com/doolin/gunslinger">gunslinger</a></td><td><code>images/</code></td><td>LaTeX at the root; <code>drawings/</code></td><td>none</td><td>five PDFs at the root</td><td><code>drawings/</code>, <code>svg-inkscape/</code></td><td><code>Makefile</code></td><td>none</td></tr>
+      <tr id="company"><td><a href="https://github.com/doolin/company-war">company-war</a></td><td><code>company-war.jpeg</code> at the root</td><td><code>tools/</code></td><td>none</td><td><code>out/</code></td><td><code>map/</code></td><td>none</td><td>no AGENTS.md</td></tr>
+      <tr id="yotr"><td><a href="https://github.com/doolin/year-of-the-rat">year-of-the-rat</a></td><td>none at the top level</td><td><code>lib/</code>, <code>bin/</code>, a gemspec, <code>Gemfile</code></td><td><code>spec/</code></td><td>nine JSON layers, an SVG, a PDF, and a PNG at the root</td><td>none</td><td><code>Rakefile</code></td><td><code>docs/</code>, <code>scratch/</code></td></tr>
+      <tr id="fosv"><td><a href="https://github.com/doolin/fall-of-south-vietnam">fall-of-south-vietnam</a></td><td>none at the top level</td><td><code>lib/</code>, <code>bin/</code>, a gemspec, <code>Gemfile</code></td><td><code>spec/</code></td><td>two SVGs, two JSON files, and an HTML page at the root</td><td><code>star-realms/</code></td><td><code>Rakefile</code></td><td><code>docs/</code>, <code>HANDOFF.md</code>, <code>HEXAGON-NOTES.md</code>, <code>MEMORY-SEED.md</code>, <code>lessons-learned.md</code>, <code>CHANGELOG.md</code></td></tr>
+      <tr id="recon"><td><a href="https://github.com/doolin/recon-team-vietnam">recon-team-vietnam</a></td><td>none at the top level</td><td><code>tools/</code>; one <code>.tex</code> file at the root</td><td>none</td><td><code>svg/</code></td><td><code>map/</code>, <code>3e/</code></td><td>none</td><td><code>docs/</code>; no AGENTS.md</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="counts">
+  <div class="wrap">
+    <h2>§3</h2>
+    <p class="h2big">Counts</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>Source material is under five directory names: <code>original/</code> in three repositories, <code>original-scans/</code> in three, and <code>original-scan/</code>, <code>scans/</code>, and <code>reference/</code> in one each. Three more keep it in <code>images/</code> or as a file at the root, and three show none at the top level.</td><td><span class="kind obs">observed</span></td><td class="src">O1</td></tr>
+      <tr><td>Ruby code is in three places: <code>tools/</code> in eight repositories, <code>lib/</code> with a gemspec in three, <code>scripts/</code> in one. silver-bayonet has both <code>tools/</code> and <code>lib/</code>.</td><td><span class="kind obs">observed</span></td><td class="src">O1</td></tr>
+      <tr><td>Eight repositories have a <code>Gemfile</code> at the root. Three of the eight have a gemspec.</td><td><span class="kind obs">observed</span></td><td class="src">O1</td></tr>
+      <tr><td>Eight have <code>spec/</code>, one has <code>tests/</code>, and six have no test directory at the top level.</td><td><span class="kind obs">observed</span></td><td class="src">O1</td></tr>
+      <tr><td>Output is in eight places: files at the root in five repositories, and <code>renders/</code>, <code>out/</code>, <code>output/</code>, <code>build/</code>, <code>dist/</code>, <code>proof/</code>, and <code>svg/</code> or <code>pdf/</code> in one or two each.</td><td><span class="kind obs">observed</span></td><td class="src">O1</td></tr>
+      <tr><td><code>map/</code> is the most common name: ten of the fifteen.</td><td><span class="kind obs">observed</span></td><td class="src">O1</td></tr>
+      <tr><td>Four have a <code>Rakefile</code> at the root, four a <code>Makefile</code>, seven neither.</td><td><span class="kind obs">observed</span></td><td class="src">O1</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="directions">
+  <div class="wrap">
+    <h2>§4</h2>
+    <p class="h2big">Directions on a standard layout</p>
+    <p class="sub">What has been ruled or stated about how such a repository is laid out. Together they do not yet make a layout.</p>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>direction</th><th>kind</th><th>source</th></tr>
+      <tr><td>2026-11-27</td><td>A repository's sources live in one <code>original/</code> folder, one subfolder per component, with an <code>index.md</code> of provenance and contents and a <code>manifest.json</code> with a SHA-256 per file.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0288 · Rulings; G1 · ttmi entry</td></tr>
+      <tr><td>2026-12-03</td><td><code>original/</code> and <code>LEXICON.md</code> belong to any project in which material changes format. They are not particular to wargames.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0299 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>A <code>Gemfile</code> and RuboCop do not make a repository a Ruby repository. Ruby is scripting support that works beside other tools.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0299 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>Where Ruby is used for scripting support, the layout follows the rubygem convention. The repository does not have to be a gem.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0299 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>The existing rebuilds' layouts are not the standard. They differ more than they agree, though the work is much the same.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0299 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>The next onboarding, sdc-dien-bien-phu, follows ttmi-first-indochina-war, with Ruby, Rust, and TypeScript, and Rake.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0300 · Rulings</td></tr>
+    </table></div>
+    <div class="note"><strong>Against the fourth direction.</strong> Three repositories follow the rubygem convention today (<code>lib/</code>, a gemspec, <code>spec/</code>): ttmi-first-indochina-war, year-of-the-rat, and fall-of-south-vietnam. The eight that keep Ruby in <code>tools/</code> and the one that keeps it in <code>scripts/</code> do not.</div>
+  </div>
+</section>
+
+<section id="relations">
+  <div class="wrap">
+    <h2>§5</h2>
+    <p class="h2big">Relationships</p>
+    <ul>
+      <li><strong><a href="onboarding.html">Onboarding</a>.</strong> The onboarding tool copies a template into a new repository (onboarding §8, row 4). The template is a layout, so the layout decided here is what every repository onboarded after it starts with.</li>
+      <li><strong>Existing repositories.</strong> A standard layout does not change the fifteen on this page. Bringing one to the standard is a rename of the directories in its row of §2, with every path its tools and documents cite, and is its own work in that repository.</li>
+      <li><strong>The playbooks.</strong> The map-digitization, counter-sheet, and scoresheet playbooks cite reference implementations by path in these repositories. A rename in a reference implementation changes the path a playbook cites.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="gaps">
+  <div class="wrap">
+    <h2>§6</h2>
+    <p class="h2big">Gaps and unverified claims</p>
+    <ul>
+      <li>Only top levels were listed. What a directory holds is inferred from its name; no directory on this page was opened, apart from silver-bayonet's <code>webgame/</code>, <code>tools/</code>, and <code>data/</code>.</li>
+      <li>Names beginning with a dot were not listed, so the presence and form of <code>.development/</code>, the hooks, and <code>.gitignore</code> in each repository is not on this page.</li>
+      <li>Whether the output files at a repository's root are tracked or ignored was not checked. <code>coverage/</code> and <code>tmp/</code> appear in several listings and are left out of the tables as build residue; that too was not checked against each <code>.gitignore</code>.</li>
+      <li>Where a repository shows no sources at the top level, the sources may be inside another directory or outside the repository. That was not followed.</li>
+      <li>No standard layout exists. §4 holds every direction given so far.</li>
+      <li>Repositories of other kinds (gems, applications, sites, LaTeX documents) were not surveyed.</li>
+      <li>hcmt, an original design, and indochina-maps were left out: neither converts printed material.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="changes">
+  <div class="wrap">
+    <h2>§7</h2>
+    <p class="h2big">Change record</p>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>checked against</th><th>change</th></tr>
+      <tr><td>2026-12-03</td><td>each repository's working tree, 2026-12-03</td><td>Page written (CSL-0299).</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="wrap">
+    <h2>§8</h2>
+    <p class="h2big">Sources</p>
+    <div class="tbl"><table>
+      <tr><th>id</th><th>document</th><th>read</th></tr>
+      <tr><td>O1</td><td>Observed on the author's Mac: <code>ls</code> of the top level of each of the fifteen repositories under <code>~/src</code>.</td><td>2026-12-03</td></tr>
+      <tr><td>G1</td><td><code>knowledge.json</code> in clubstraylight.com: each repository's GitHub address and description.</td><td>2026-12-03</td></tr>
+      <tr><td>tickets</td><td>Cited by id and section; files under <code>.development/</code> in clubstraylight.com.</td><td>2026-12-03</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<footer><div class="wrap">Fleet management atlas · repository structure · built by Straylight under PRD-0004. No script, no external asset.</div></footer>
+</body>
+</html>

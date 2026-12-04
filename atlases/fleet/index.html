@@ -31,6 +31,7 @@
 <nav class="pages" aria-label="fleet atlas">
 <span aria-current="page">index</span>
 <a href="onboarding.html">onboarding</a>
+<a href="repository-structure.html">repository structure</a>
 </nav>
 </header>
 
@@ -44,7 +45,7 @@
         <dt>subject</dt><dd>The procedures and tools that act on repositories as a group, starting with <a href="onboarding.html">onboarding</a>.</dd>
         <dt>version observed</dt><dd>clubstraylight.com at commit <code>7b2d8e8</code>, 2026-12-03; dave-skills as checked out the same day.</dd>
         <dt>source kinds</dt><dd><span class="kind fam">in-house</span> stated in one of the portfolio's own documents (a ticket, a skill, a tool's source, the knowledge graph), cited by path or ticket · <span class="kind obs">observed</span> read from a repository or a tool's output, with its date · <span class="kind unv">unverified</span> a claim not confirmed at this commit. No fact in this atlas is a vendor's.</dd>
-        <dt>pages</dt><dd><a href="onboarding.html">onboarding</a>. Each page ends with its relationships, its gaps, a change record, and its sources.</dd>
+        <dt>pages</dt><dd><a href="onboarding.html">onboarding</a>, <a href="repository-structure.html">repository structure</a>. Each page ends with its relationships, its gaps, a change record, and its sources.</dd>
       </dl>
     </div>
   </div>
@@ -78,9 +79,9 @@
   <div class="wrap">
     <h2>§2</h2>
     <p class="h2big">A repository's stages</p>
-    <p class="sub">The stages a repository under <code>~/src</code> passes through, with the page for each. One page exists; the others are listed so their absence reads as "not written", not "not known".</p>
+    <p class="sub">The stages a repository under <code>~/src</code> passes through, with the page for each. Stage 1 has two pages; the others are listed so their absence reads as "not written", not "not known".</p>
     <div class="map">
-      <div class="step"><span class="k">1</span><span class="n"><a href="onboarding.html">onboarding</a></span><span class="d">A directory becomes a private GitHub repository listed under a persona, carrying the commons mirror, AGENTS.md, the hooks, and a <code>.development/</code> tree.</span></div>
+      <div class="step"><span class="k">1</span><span class="n"><a href="onboarding.html">onboarding</a></span><span class="d">A directory becomes a private GitHub repository listed under a persona, carrying the commons mirror, AGENTS.md, the hooks, and a <code>.development/</code> tree. What its top level holds is on <a href="repository-structure.html">repository structure</a>, which lists the layouts of fifteen existing repositories.</span></div>
       <div class="step"><span class="k">2</span><span class="n">the commons mirror</span><span class="d">Each engaged repository's <code>COMMONS.md</code> is kept equal to the master by <code>bin/commons-sync</code>. No page yet.</span></div>
       <div class="step"><span class="k">3</span><span class="n">audits</span><span class="d">Six read-only checks and <code>ruby audit/sweep</code> report on every repository the graph lists. No page yet.</span></div>
       <div class="step"><span class="k">4</span><span class="n">maintenance runs</span><span class="d">Ruby versions, advisories, and gem updates applied across engaged and fleet repositories by tools in <code>bin/</code>, each run recorded under <code>graph/maintenance/</code>. No page yet.</span></div>
@@ -107,6 +108,7 @@
     <div class="tbl"><table>
       <tr><th>date</th><th>checked against</th><th>change</th></tr>
       <tr><td>2026-12-03</td><td>clubstraylight.com <code>7b2d8e8</code></td><td>Atlas opened with the index and the onboarding page (CSL-0297).</td></tr>
+      <tr><td>2026-12-03</td><td>fifteen working trees, 2026-12-03</td><td>The repository structure page added (CSL-0299).</td></tr>
     </table></div>
   </div>
 </section>
