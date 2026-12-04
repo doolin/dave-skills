@@ -1,6 +1,6 @@
 ---
 name: self-host-development-light
-description: Lightweight self-hosted project management using markdown files in a .development directory — one file per concern: roadmap, backlog, todo, changelog, decisions, requirements, design, stewardship, lessons learned, and an operator capture inbox, plus saved plans. Includes provisioning stubs and the rule for growing any concern into its full directory form.
+description: Lightweight self-hosted project management using markdown files in a .development directory — one file per concern: roadmap, backlog, todo, changelog, decisions, requirements, design, stewardship, lessons learned, and a capture inbox, plus saved plans. Includes provisioning stubs and the rule for growing any concern into its full directory form.
 disable-model-invocation: true
 ---
 
@@ -49,7 +49,7 @@ next.
 ├── design.md          how the system is put together
 ├── stewardship.md     recurring maintenance
 ├── lessons-learned.md traps and techniques, in hindsight
-├── CAPTURE.md         operator inbox (operator-owned)
+├── CAPTURE.md         inbox for notes between sessions
 └── plans/             saved task-scoped plans
     └── .gitkeep
 ```
@@ -181,10 +181,9 @@ enough to lift: playbooks and skills harvest this file.
 ```markdown
 # Capture
 
-Operator inbox: quick notes, ideas, and requests jotted by
-the human between sessions. Operator-owned — agents read this
-file and may triage items into `backlog.md` when asked, but
-never author entries here.
+Inbox: quick notes, ideas, and requests jotted between
+sessions. Agents read this file and may triage items into
+`backlog.md` when asked, but never author entries here.
 ```
 
 ### 12. Wire the agent contract
@@ -256,7 +255,7 @@ At the start of each session, read three files to orient:
 2. `roadmap.md` — direction and current priorities
 3. `backlog.md` — what's waiting
 
-Glance at `CAPTURE.md` for new operator notes. Present a
+Glance at `CAPTURE.md` for new notes. Present a
 short summary to the human before starting work. This pairs
 with the What's Next checklist in `AGENTS.md`.
 
