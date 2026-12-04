@@ -97,6 +97,32 @@ EOF
   [[ "$output" != *"Failures by file:"* ]]
 }
 
+@test "reads SimpleCov 0.22's coverage lines as it reads 1.x's" {
+  cat > "$TEST_TMPDIR/old.log" <<'EOF'
+Finished in 1.0 seconds
+12 examples, 0 failures
+Coverage report generated for RSpec to /repo/coverage. 10 / 10 LOC (100.0%) covered.
+Line Coverage: 100.0% (10 / 10)
+Branch Coverage: 50.0% (1 / 2)
+EOF
+  run "$(script)" "$TEST_TMPDIR/old.log"
+  [ "$status" -eq 0 ]
+  assert_output_contains "Line Coverage: 100.0% (10 / 10)"
+  assert_output_contains "Branch Coverage: 50.0% (1 / 2)"
+}
+
+@test "a floor breach is not mistaken for a coverage total, in either format" {
+  cat > "$TEST_TMPDIR/breach.log" <<'EOF'
+12 examples, 0 failures
+Line Coverage: 98.4% (61 / 62)
+Line coverage (98.40%) is below the expected minimum coverage (100.00%).
+EOF
+  run "$(script)" "$TEST_TMPDIR/breach.log"
+  [ "$status" -eq 0 ]
+  [ "$(echo "$output" | grep -c '^Line ')" -eq 1 ]
+  assert_output_contains "FLOOR: Line coverage (98.40%) is below"
+}
+
 @test "coverage floor breach is surfaced as FLOOR" {
   write_log
   echo "Line coverage (98.40%) is below the expected minimum coverage (100.00%)." >> "$TEST_TMPDIR/rspec.log"

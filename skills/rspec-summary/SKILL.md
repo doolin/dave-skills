@@ -30,6 +30,11 @@ Failures by directory:
 rspec exit: 1
 ```
 
+The coverage lines are printed as SimpleCov wrote them, so their
+form says which SimpleCov the repo runs: 1.x prints the form above,
+0.22 and earlier print `Line Coverage: 100.0% (5625 / 5625)`. Both
+are read.
+
 ## Reading it
 
 - **Failures confined to a directory the repo already knows fails

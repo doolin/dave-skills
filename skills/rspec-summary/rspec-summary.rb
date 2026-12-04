@@ -91,8 +91,12 @@ unless summary
 end
 
 puts summary
+# SimpleCov 1.x prints `Line coverage: 5625 / 5625 (100.00%)`; 0.22
+# and earlier print `Line Coverage: 100.0% (5625 / 5625)`. The colon
+# keeps the floor's own line, `Line coverage (98.40%) is below ...`,
+# out of the match. Each line is printed as SimpleCov wrote it.
 %w[Line Branch].each do |kind|
-  line = text[/^#{kind} coverage: .*$/]
+  line = text[/^#{kind} [Cc]overage: .*$/]
   puts line if line
 end
 text.scan(/^.*below the expected minimum.*$/) { |l| puts "FLOOR: #{l.strip}" }
