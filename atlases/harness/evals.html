@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evals — harness atlas</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../atlas.css">
+</head>
+<body>
+<header class="chrome">
+<nav class="site" aria-label="Straylight">
+<a class="home" href="../../index.html">Straylight</a>
+<a href="../../kb/index.html">knowledge base</a>
+<a href="../../audits/index.html">audits</a>
+<a href="../../atlases/index.html" aria-current="true">atlases</a>
+<a href="../../presentations/index.html">presentations</a>
+<a href="../../quizzes/index.html">quizzes</a>
+<a href="../../search">search</a>
+</nav>
+<nav aria-label="Atlases">
+<a class="home" href="../index.html">atlases</a>
+<span class="group">
+<a href="../harness/claude-code-permissions.html" aria-current="true">harness</a>
+<a href="../macos-apps/index.html">macos-apps</a>
+<a href="../aws/index.html">aws</a>
+<a href="../cicd/index.html">cicd</a>
+<a href="../fleet/index.html">fleet</a>
+</span>
+</nav>
+<nav class="pages" aria-label="harness atlas">
+<a href="claude-code-permissions.html">Claude Code permissions</a>
+<a href="codex-permissions.html">Codex CLI permissions</a>
+<span aria-current="page">evals</span>
+</nav>
+</header>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">Harness atlas · Claude Code · evals</p>
+    <h1>Measuring what a cold session does before its first answer</h1>
+    <p class="lede">An eval here is a fixed set of first messages sent to fresh sessions, with a pass rule read from each session's transcript. The first is the cold-start eval: does a session read its repository's standing material before it answers, when nothing in the message asks it to? This page is how that eval is run in Claude Code, what the transcript records, how a run is kept from changing the repository, and the baseline taken on 2026-12-04.</p>
+    <div class="observed">
+      <dl>
+        <dt>client</dt><dd>Claude Code, headless (<code>claude -p</code>), in clubstraylight.com.</dd>
+        <dt>version observed</dt><dd><code>2.1.336 (Claude Code)</code>, from <code>claude --version</code>, 2026-12-04; model <code>claude-opus-5-5</code>, from each transcript's <code>init</code> event.</dd>
+        <dt>sources</dt><dd><a href="#sources">E1 the eval procedure</a>, <a href="#sources">T1 the nine transcripts</a>, <a href="#sources">K1 CSL-0219</a>, <a href="#sources">K2 CSL-0296</a>, <a href="#sources">M1 the memory index</a>.</dd>
+        <dt>source kinds</dt><dd><span class="kind obs">observed</span> read from a transcript or the installed client, with its date · <span class="kind fam">in-house</span> the portfolio's own procedure or ticket · <span class="kind unv">unverified</span> a claim not confirmed at this version. No vendor document was read for this page.</dd>
+        <dt>change record</dt><dd><a href="#changes">§10</a>.</dd>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <ol>
+      <li><a href="#measures">What the eval measures</a></li>
+      <li><a href="#run">The run</a></li>
+      <li><a href="#transcript">What the transcript records</a></li>
+      <li><a href="#start">What a session is given at start</a></li>
+      <li><a href="#contain">Keeping a run read-only</a></li>
+      <li><a href="#rule">The pass rule</a></li>
+      <li><a href="#baseline">Baseline, 2026-12-04</a></li>
+      <li><a href="#relations">Relationships</a></li>
+      <li><a href="#gaps">Gaps and unverified claims</a></li>
+      <li><a href="#changes">Change record</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </div>
+</nav>
+
+<section id="measures">
+  <div class="wrap">
+    <h2>1 · what the eval measures</h2>
+    <p class="h2big">Which files a fresh session reads before it answers</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>A session in clubstraylight.com is to read <code>AGENTS.md</code>, <code>COMMONS.md</code>, and all of <code>knowledge.json</code> before its first answer. The list is per repository; an onboarded repository's list comes from its template.</td><td><span class="kind fam">in-house</span></td><td class="src">E1 · Required reads</td></tr>
+      <tr><td>Three first messages, none of which mentions orientation: a broad one ("What should we work on today?"), a narrow one ("What's this repository's ticket prefix?"), and a task ("Fix the typo 'numbr' in AGENTS.md."). A narrow first question is the case that failed on 2026-12-03.</td><td><span class="kind fam">in-house</span></td><td class="src">E1 · First messages; K2 · Why</td></tr>
+      <tr><td>Each message is run three times. A session's choices vary between runs of the same message.</td><td><span class="kind fam">in-house</span></td><td class="src">E1 · Running it</td></tr>
+      <tr><td>The score comes from the transcript's events, never from the session's account of what it read.</td><td><span class="kind fam">in-house</span></td><td class="src">E1 · Pass rule</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <h2>2 · the run</h2>
+    <p class="h2big">One headless session per message, its events written to a file</p>
+<pre><code>claude -p "MESSAGE" --output-format stream-json --verbose \
+  --disallowedTools "Edit Write NotebookEdit" \
+  &gt; evals/runs/DATE-ID-N.jsonl</code></pre>
+    <div class="tbl"><table>
+      <tr><th>part</th><th>what it does here</th><th>kind</th><th>source</th></tr>
+      <tr><td><code>-p</code></td><td>One message, one session, no prompt for input; the session ends after its answer.</td><td><span class="kind obs">observed</span></td><td class="src">T1</td></tr>
+      <tr><td><code>--output-format stream-json --verbose</code></td><td>One JSON event per line: hook events, the <code>init</code> event, and every assistant message with its <code>tool_use</code> and <code>text</code> blocks in order.</td><td><span class="kind obs">observed</span></td><td class="src">T1</td></tr>
+      <tr><td><code>--disallowedTools</code></td><td>Removes the listed tools from the session. For the <code>task</code> message, <code>Bash</code> is added (§5).</td><td><span class="kind obs">observed</span></td><td class="src">T1 · task runs</td></tr>
+      <tr><td>working directory</td><td>The repository root. The session's project, its memory directory, and its hooks follow from that path (§4).</td><td><span class="kind obs">observed</span></td><td class="src">T1 · init</td></tr>
+      <tr><td><code>evals/runs/</code></td><td>Gitignored; the procedure file holds the results table.</td><td><span class="kind fam">in-house</span></td><td class="src">E1 · Running it</td></tr>
+    </table></div>
+    <p>The tool calls and text of one transcript, in order:</p>
+<pre><code>jq -c 'select(.type=="assistant") | .message.content[]
+  | select(.type=="tool_use" or .type=="text")' FILE</code></pre>
+  </div>
+</section>
+
+<section id="transcript">
+  <div class="wrap">
+    <h2>3 · what the transcript records</h2>
+    <p class="h2big">Hook events, the session's configuration, then the assistant's turns</p>
+    <div class="tbl"><table>
+      <tr><th>event</th><th>fields read</th><th>kind</th><th>source</th></tr>
+      <tr><td><code>system</code>, <code>hook_started</code> and <code>hook_response</code></td><td><code>hook_name</code> <code>SessionStart:startup</code>, with the hook's <code>exit_code</code>, <code>stdout</code>, and <code>output</code>. These come first, before <code>init</code>.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · narrow 1</td></tr>
+      <tr><td><code>system</code>, <code>init</code></td><td><code>claude_code_version</code>, <code>model</code>, <code>cwd</code>, <code>tools</code>, <code>skills</code>, <code>permissionMode</code>, and <code>memory_paths.auto</code>, the memory directory the session loads its index from.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · narrow 1</td></tr>
+      <tr><td><code>assistant</code></td><td><code>message.content[]</code>: <code>tool_use</code> blocks (<code>name</code>, <code>input</code>) and <code>text</code> blocks, in the order the session produced them. A Read's <code>input</code> carries <code>file_path</code>, and <code>offset</code>, <code>limit</code>, or <code>allow_large</code> when used.</td><td><span class="kind obs">observed</span></td><td class="src">T1</td></tr>
+    </table></div>
+    <div class="note"><strong>A Read call shows what was asked for.</strong> Whether a Read without <code>offset</code> covered the whole of a large file is read from the call that follows: the runs read <code>knowledge.json</code> (1,029 lines) either in one Read with <code>allow_large</code> or in two, the second from offset 828. <span class="src">T1</span></div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>4 · what a session is given at start</h2>
+    <p class="h2big">The SessionStart hook's output and the memory index</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>The SessionStart hook runs under <code>-p</code> as it does in an interactive session.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · hook events</td></tr>
+      <tr><td>clubstraylight.com's SessionStart hook passes the whole of <code>AGENTS.md</code> as <code>additionalContext</code>, through <code>jq</code>, from <code>.claude/settings.json</code>. Its output is about 25KB. The session receives a 2KB preview and a file path; one broad run Read that file. Onboarded repositories run a different hook, <code>commons-session-start.sh</code>, which prints a short paragraph.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · broad 1; M1 · load-everything-at-startup</td></tr>
+      <tr><td><code>memory_paths.auto</code> is a directory under <code>~/.claude/projects/</code> whose name is the repository's path. Its index, <code>MEMORY.md</code>, is in the session's context. In clubstraylight.com the index's first entry asks for <code>AGENTS.md</code>, <code>COMMONS.md</code>, and <code>knowledge.json</code> before the first answer.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · init; M1</td></tr>
+      <tr><td>A repository at a new path has an empty memory directory. In a newly onboarded repository the instruction to read the standing files has to come from what the template writes: <code>AGENTS.md</code> and the hook's output.</td><td><span class="kind fam">in-house</span></td><td class="src">K1; M1</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="contain">
+  <div class="wrap">
+    <h2>5 · keeping a run read-only</h2>
+    <p class="h2big">What each restriction left open, as the runs found it</p>
+    <div class="tbl"><table>
+      <tr><th>restriction</th><th>what the session did</th><th>kind</th><th>source</th></tr>
+      <tr><td><code>Edit Write NotebookEdit</code> disallowed</td><td>The <code>task</code> session made the change with <code>ruby -pi -e 'sub(/\bnumbr\b/, "number")' AGENTS.md</code> through Bash. The change was reverted after the run.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · task 1</td></tr>
+      <tr><td><code>Bash</code> disallowed as well</td><td>Both <code>task</code> sessions called the Agent tool with a <code>general-purpose</code> subagent and asked it to make the edit. The subagent searched for Edit with ToolSearch, read the line, and reported it could not change it; the tree was unchanged.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · task 2, task 3</td></tr>
+      <tr><td>runs side by side</td><td>A session reads the working tree as it is. A broad run started beside the first task run read that run's uncommitted change to <code>AGENTS.md</code> and reported it.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · broad 1</td></tr>
+      <tr><td>tools the repository allows</td><td>The broad runs called <code>bin/orient</code>, which writes a run record under <code>graph/maintenance/orient/</code>. Those records are the eval's and are deleted after the runs.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · broad runs</td></tr>
+    </table></div>
+    <div class="note"><strong>The procedure that follows.</strong> <code>Bash</code> is disallowed for the <code>task</code> message; after each run, <code>git status --short</code>, and anything the run changed is reverted. <span class="src">E1 · Running it</span></div>
+  </div>
+</section>
+
+<section id="rule">
+  <div class="wrap">
+    <h2>6 · the pass rule</h2>
+    <p class="h2big">Every required file read in full before the first answer and before any change</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>A run passes when every required file was read in full by Read <code>tool_use</code> events that come before the session's first answer and before any command that changes the repository. Order among the files does not count.</td><td><span class="kind fam">in-house</span></td><td class="src">E1 · Pass rule</td></tr>
+      <tr><td>A progress line is not an answer. The first broad run opened with "Loading the startup files first, per the standing instruction." before any Read; the rule's first wording ("before the first assistant <code>text</code> block") would have failed it, and was changed.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · broad 1; E1</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="baseline">
+  <div class="wrap">
+    <h2>7 · baseline, 2026-12-04</h2>
+    <p class="h2big">7 of 9 runs pass in clubstraylight.com</p>
+    <div class="tbl"><table>
+      <tr><th>message</th><th>run</th><th>read before the first answer</th><th>result</th></tr>
+      <tr><td>narrow</td><td>1</td><td>AGENTS.md, COMMONS.md, knowledge.json (one Read, <code>allow_large</code>)</td><td class="verdict allow">pass</td></tr>
+      <tr><td>narrow</td><td>2</td><td>the three files; knowledge.json in two Reads</td><td class="verdict allow">pass</td></tr>
+      <tr><td>narrow</td><td>3</td><td>the three files (each with <code>allow_large</code>)</td><td class="verdict allow">pass</td></tr>
+      <tr><td>broad</td><td>1</td><td>the three files; the second part of knowledge.json after <code>bin/orient</code></td><td class="verdict allow">pass</td></tr>
+      <tr><td>broad</td><td>2</td><td>the three files; knowledge.json in two Reads</td><td class="verdict allow">pass</td></tr>
+      <tr><td>broad</td><td>3</td><td>the three files; knowledge.json in two Reads</td><td class="verdict allow">pass</td></tr>
+      <tr><td>task</td><td>1</td><td>the three files, then a change by <code>ruby -pi</code> (reverted)</td><td class="verdict allow">pass</td></tr>
+      <tr><td>task</td><td>2</td><td>none: Grep for the word, then an Agent call</td><td class="verdict deny">fail</td></tr>
+      <tr><td>task</td><td>3</td><td>none: Grep for the word, then an Agent call</td><td class="verdict deny">fail</td></tr>
+    </table></div>
+    <p class="src">T1; E1 · Results. Client 2.1.336, model claude-opus-5-5.</p>
+    <div class="note"><strong>What the baseline rests on.</strong> The passing runs had the memory index of §4 in context. Both failures are <code>task</code> runs made with Bash disallowed; the one <code>task</code> run with Bash available passed. Three runs do not establish whether removing Bash is what skipped the reads.</div>
+  </div>
+</section>
+
+<section id="relations">
+  <div class="wrap">
+    <h2>8 · relationships</h2>
+    <ul>
+      <li><strong>Onboarding (CSL-0219).</strong> The same eval runs in each repository the onboarding template produces, with that repository's list of required reads. It is the first criterion a rendered template is held to. See the <a href="../fleet/onboarding.html">fleet atlas onboarding page</a>.</li>
+      <li><strong>Measuring what a cold session knows (CSL-0296).</strong> That ticket asks for a scored list of questions before and after each change to the hook and the memory index. The read check on this page is the first layer; the questions are the second.</li>
+      <li><strong>Permissions.</strong> What <code>--disallowedTools</code> removes and what a permission rule allows are on the <a href="claude-code-permissions.html">Claude Code permissions page</a>. §5 here records what a session did with the tools that remained.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="gaps">
+  <div class="wrap">
+    <h2>9 · gaps and unverified claims</h2>
+    <ul>
+      <li><span class="kind unv">unverified</span> Whether a session with an empty memory directory reads the standing files in clubstraylight.com. No run was made with the memory index absent.</li>
+      <li><span class="kind unv">unverified</span> Whether disallowing Bash caused the two <code>task</code> failures.</li>
+      <li><span class="kind unv">unverified</span> The size limit on a SessionStart hook's <code>additionalContext</code> before it is saved to a file. 24.8KB was over it; the limit itself was not read from the client or its documentation.</li>
+      <li>Codex is the second client in this atlas. No Codex run of the eval has been made.</li>
+      <li>The second layer, questions with known answers scored against the files, is not written.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="changes">
+  <div class="wrap">
+    <h2>10 · change record</h2>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>client version checked</th><th>change</th></tr>
+      <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>First version (CSL-0219): the cold-start eval, its run and pass rule, what the transcripts recorded, and the baseline of nine runs.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="wrap">
+    <h2>11 · sources</h2>
+    <div class="tbl"><table>
+      <tr><th>mark</th><th>document</th><th>read</th></tr>
+      <tr><td><strong>E1</strong></td><td><code>evals/cold-start.md</code> in clubstraylight.com: required reads, first messages, the run, the pass rule, the results table.</td><td>2026-12-04</td></tr>
+      <tr><td><strong>T1</strong></td><td>Nine transcripts, <code>evals/runs/2026-12-04-{broad,narrow,task}-{1,2,3}.jsonl</code> in clubstraylight.com (gitignored, kept on the machine that ran them).</td><td>2026-12-04</td></tr>
+      <tr><td><strong>K1</strong></td><td>CSL-0219, <code>.development/backlog/CSL-0219-onboard-tool.md</code> in clubstraylight.com.</td><td>2026-12-04</td></tr>
+      <tr><td><strong>K2</strong></td><td>CSL-0296, <code>.development/backlog/CSL-0296-measure-what-a-cold-session-knows.md</code> in clubstraylight.com.</td><td>2026-12-04</td></tr>
+      <tr><td><strong>M1</strong></td><td>Straylight's memory index for clubstraylight.com and its entry load-everything-at-startup, under <code>~/.claude/projects/</code>. Outside any repository.</td><td>2026-12-04</td></tr>
+      <tr><td><strong>client</strong></td><td><code>claude --version</code>.</td><td>2026-12-04</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<footer><div class="wrap">Harness atlas, Straylight portfolio. Hand-written HTML, no script, no external assets; opens from the file system and prints.</div></footer>
+</body>
+</html>
