@@ -226,6 +226,12 @@
       <tr><td>2026-12-03</td><td>A light-form repository's provisioning commits carry no ticket id. In the full form <code>&lt;PREFIX&gt;-0001</code> is the provisioning.</td><td class="src">CSL-0297 · Rulings</td></tr>
       <tr><td>2026-12-03</td><td>The <code>CAPTURE.md</code> stub is corrected in the scaffold skill. Repositories already onboarded are not swept.</td><td class="src">CSL-0297 · Rulings</td></tr>
       <tr><td>2026-12-03</td><td>The three inputs were an example. The tool takes as many parameters as are warranted, optional ones included.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-04</td><td>The template's output is one commit, <code>COMMONS.md</code> included with AGENTS.md, <code>.development/</code>, the hooks, and the settings. Supersedes the 2026-12-03 ruling that <code>COMMONS.md</code> is the root commit alone (§8, row 1).</td><td class="src">CSL-0219 · Rulings</td></tr>
+      <tr><td>2026-12-04</td><td>No code that requires specs; the work is tedious, not difficult.</td><td class="src">CSL-0219 · Rulings</td></tr>
+      <tr><td>2026-12-04</td><td>The first eval is how a session starts: a cold session reads the right material without being prompted.</td><td class="src">CSL-0219 · Rulings</td></tr>
+      <tr><td>2026-12-04</td><td>Iterations run in <code>/tmp</code> from a checked copy of the supplied sources; each iteration's GitHub repository is deleted before the next.</td><td class="src">CSL-0219 · Rulings</td></tr>
+      <tr><td>2026-12-04</td><td>The repository is created by a script, not by commands typed one at a time.</td><td class="src">CSL-0219 · Rulings</td></tr>
+      <tr><td>2026-12-04</td><td>Sorting and describing the scans is not part of onboarding.</td><td class="src">CSL-0300 · Rulings</td></tr>
     </table></div>
     <div class="tbl"><table>
       <tr><th>standing rule that bears on onboarding</th><th>source</th></tr>
@@ -245,7 +251,7 @@
     <p class="sub">Two in-house sources that say different things about one subject. A proposed reading is this page's and is not a ruling. Rows 1 and 3 to 9 were ruled on 2026-12-03, row 2 follows from row 3, and row 10 was resolved from the sources. None is open.</p>
     <div class="tbl"><table>
       <tr><th>#</th><th>subject</th><th>one direction</th><th>the other</th><th>proposed reading</th><th>state</th></tr>
-      <tr><td>1</td><td>How the first <code>COMMONS.md</code> is written</td><td>"Do not hand-copy <code>COMMONS.md</code> text. <code>commons-sync</code> is the only path that produces a byte-correct mirror with the provenance header." <span class="src">S1 · step 8</span></td><td>At initial provisioning it is copied. <span class="src">CSL-0297 · Rulings</span></td><td>The two agree once "copy" is read as the tool writing the same bytes: the provenance comment followed by the master (C1 · mirror). The onboarding tool writes them itself as the root commit, with no sync checks, since a repository with no commits has nothing to check. <code>commons-sync</code> stays the only writer after that, and <code>commons-sync --check</code> confirms the first copy. A copy made by an agent typing or pasting the text stays forbidden.</td><td>ruled 2026-12-03: as proposed <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>1</td><td>How the first <code>COMMONS.md</code> is written</td><td>"Do not hand-copy <code>COMMONS.md</code> text. <code>commons-sync</code> is the only path that produces a byte-correct mirror with the provenance header." <span class="src">S1 · step 8</span></td><td>At initial provisioning it is copied. <span class="src">CSL-0297 · Rulings</span></td><td>The two agree once "copy" is read as the tool writing the same bytes: the provenance comment followed by the master (C1 · mirror). The onboarding tool writes them itself as the root commit, with no sync checks, since a repository with no commits has nothing to check. <code>commons-sync</code> stays the only writer after that, and <code>commons-sync --check</code> confirms the first copy. A copy made by an agent typing or pasting the text stays forbidden.</td><td>ruled 2026-12-03: as proposed <span class="src">CSL-0297 · Rulings</span>; superseded 2026-12-04: <code>COMMONS.md</code> goes in the one commit of the template's output <span class="src">CSL-0219 · Rulings</span></td></tr>
       <tr><td>2</td><td>Who runs git in the target</td><td>The agent runs each <code>git -C</code> command itself, one prompt each. <span class="src">S1 · step 7</span></td><td>Operations on another repository run through an allowlisted tool that does the git operations itself; onboarding is mostly scripted, with no prompt. <span class="src">M1 · maintenance-tooling-rule; CSL-0297 · Rulings</span></td><td>The skill's step 7 was written as a stopgap "until the tool exists" (CSL-0219 · Notes). The tool makes every commit and the first push. The ruling of 2026-11-27 already makes the first push the run's own, as a stated exception to the rule that an agent does not push.</td><td>follows from row 3; the tool is unbuilt</td></tr>
       <tr><td>3</td><td>Checklist first or tool first</td><td>CSL-0294 extends the skill's checklist with the toolchain floor, and keeps <code>bin/onboard</code> and the profiles in the backlog: "those tickets later move the same steps into a tool". <span class="src">CSL-0294 · Notes</span></td><td>Onboarding is mostly scripted, not done by hand. <span class="src">CSL-0297 · Rulings</span></td><td>The two do not conflict: the extended checklist is written into the tool. Each item CSL-0294 adds to the checklist is a step the tool performs or a file its template holds.</td><td>ruled 2026-12-03 <span class="src">CSL-0297 · Rulings</span></td></tr>
       <tr><td>4</td><td>Where a new repository's files come from</td><td>"Profiles are data, one YAML file per language in this repository: files to write, tools to require, the gate command." The tool generates each file. <span class="src">CSL-0293 · criterion 1</span></td><td>A whole project kept as a template, copied to the target, then substituted. Suggested, not required. <span class="src">CSL-0297 · Rulings</span></td><td>One template directory per project type, each a complete repository that passes its own gate. The tool copies it, substitutes with ERB, and overlays the files that have a master elsewhere (§9). CSL-0293's table of fifteen languages becomes the list of floors a template may include.</td><td>ruled 2026-12-03: a template per type, starting with one type <span class="src">CSL-0297 · Rulings</span></td></tr>
@@ -264,7 +270,7 @@
   <div class="wrap">
     <h2>§9</h2>
     <p class="h2big">The design asked for on 2026-12-03</p>
-    <p class="sub">What was asked, the prior art, and one design that satisfies it. The design is proposed; nothing in this section is built.</p>
+    <p class="sub">What was asked, the prior art, and one design that satisfies it. Proposed 2026-12-03. Built 2026-12-04 as <code>onboarding/onboard</code> in clubstraylight.com, a shell script over a template directory and a values file rendered with <code>erb</code>; it differs from the design below in two places: <code>COMMONS.md</code> is in the one provisioning commit (§7), and the spec step is replaced by the values file the agent writes in <code>onboarding/runs/</code> (CSL-0219).</p>
     <div class="tbl"><table>
       <tr><th>fact</th><th>kind</th><th>source</th></tr>
       <tr><td>Asked for: given a directory of files, an agent identity, and the type of project, one run provisions the private GitHub repository, AGENTS.md, COMMONS.md, and the <code>.development</code> architecture for that type, with no prompt. At least six projects wait on it.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0297 · Rulings</td></tr>
@@ -316,7 +322,7 @@
     <h2>§11</h2>
     <p class="h2big">Gaps and unverified claims</p>
     <ul>
-      <li>No tool commits in another repository. CSL-0219, filed 2026-11-08, is unbuilt.</li>
+      <li>The onboarding script (CSL-0219, 2026-12-04) provisions a new repository only. A repository that arrives with history, such as starmap or consim, has no script path yet.</li>
       <li>The hooks have no sync tool. Which onboarded repositories carry an older copy was not checked for this page.</li>
       <li><code>Audit::PushPolicy</code> read aiml's sentence "Push belongs to the person you work with" as permission to push (CSL-0285 · Notes). CSL-0289 did not cover it; CSL-0294's tenth criterion asks for it to be fixed or ticketed.</li>
       <li>"The type of project" has no list of types and no definition of what a type fixes (§5, §8 row 6).</li>
@@ -347,7 +353,7 @@
       <tr><td>CSL-0118</td><td>Onboard measurable</td><td>done 2026-09-26</td></tr>
       <tr><td>CSL-0215</td><td>Check a repository before a commons write</td><td>done</td></tr>
       <tr><td>CSL-0218</td><td>Onboard vietnam-map-index</td><td>done 2026-11-08</td></tr>
-      <tr><td>CSL-0219</td><td>A tool that onboards a repository</td><td>backlog</td></tr>
+      <tr><td>CSL-0219</td><td>A tool that onboards a repository</td><td>active from 2026-12-04: template, script, and cold-start eval built</td></tr>
       <tr><td>CSL-0285</td><td>Onboard aiml</td><td>done 2026-11-21</td></tr>
       <tr><td>CSL-0288</td><td>Onboard ttmi-first-indochina-war</td><td>done 2026-11-27</td></tr>
       <tr><td>CSL-0289</td><td>Title a first commons mirror for what it is</td><td>done 2026-11-27</td></tr>
@@ -368,6 +374,7 @@
       <tr><th>date</th><th>checked against</th><th>change</th></tr>
       <tr><td>2026-12-03</td><td>clubstraylight.com <code>7b2d8e8</code></td><td>Page written (CSL-0297).</td></tr>
       <tr><td>2026-12-03</td><td>clubstraylight.com <code>8edb5c0</code></td><td>§8 rows 1 and 3 to 9 ruled; the eight rulings added to §7. The <code>CAPTURE.md</code> stub corrected in the scaffold skill.</td></tr>
+      <tr><td>2026-12-04</td><td>clubstraylight.com <code>e226689</code> and later</td><td>The six rulings of 2026-12-04 added to §7; §8 row 1 marked superseded; §9 records the script as built; §11 and §12 updated (CSL-0219).</td></tr>
     </table></div>
   </div>
 </section>
