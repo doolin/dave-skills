@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onboarding — fleet management atlas</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../atlas.css">
+</head>
+<body>
+<header class="chrome">
+<nav class="site" aria-label="Straylight">
+<a class="home" href="../../index.html">Straylight</a>
+<a href="../../kb/index.html">knowledge base</a>
+<a href="../../audits/index.html">audits</a>
+<a href="../../atlases/index.html" aria-current="true">atlases</a>
+<a href="../../presentations/index.html">presentations</a>
+<a href="../../quizzes/index.html">quizzes</a>
+<a href="../../search">search</a>
+</nav>
+<nav aria-label="Atlases">
+<a class="home" href="../index.html">atlases</a>
+<span class="group">
+<a href="../harness/claude-code-permissions.html">harness</a>
+<a href="../macos-apps/index.html">macos-apps</a>
+<a href="../aws/index.html">aws</a>
+<a href="../cicd/index.html">cicd</a>
+<a href="../fleet/index.html" aria-current="true">fleet</a>
+</span>
+</nav>
+<nav class="pages" aria-label="fleet atlas">
+<a href="index.html">index</a>
+<span aria-current="page">onboarding</span>
+</nav>
+</header>
+
+<header>
+  <div class="wrap">
+    <p class="kicker"><a href="../index.html">Atlases</a> · <a href="index.html">Fleet management</a> · onboarding</p>
+    <h1>Onboarding a repository</h1>
+    <p class="lede">Onboarding takes a directory under <code>~/src</code> and makes it a private GitHub repository listed under a persona in the knowledge graph, carrying the commons mirror, an AGENTS.md, the hooks, and a <code>.development/</code> tree. Eleven repositories have been onboarded since July 2026, each by an agent following a checklist. The directions of 2026-12-03 ask for one scripted run with no prompt. On ten subjects the directions collected here disagreed; §8 gives each with the ruling that resolved it.</p>
+    <div class="observed">
+      <dl>
+        <dt>subject</dt><dd>What an onboarded repository carries, the inputs a run takes, the procedure as the skill has it, every run so far, the rulings, the conflicting directions, the design asked for on 2026-12-03, and the gaps.</dd>
+        <dt>version observed</dt><dd>clubstraylight.com at commit <code>7b2d8e8</code>, 2026-12-03. The onboard-repo skill, the tickets, <code>bin/commons-sync</code>, and <code>knowledge.json</code> were read at that commit; the other repositories' files were read the same day.</dd>
+        <dt>sources</dt><dd><a href="#sources">S1 the skill</a>, <a href="#sources">S2 the light scaffold skill</a>, <a href="#sources">C1 commons-sync</a>, <a href="#sources">A1 AGENTS.md</a>, <a href="#sources">G1 the graph</a>, <a href="#sources">L1 ttmi's lessons</a>, <a href="#sources">R1 the Rake generators</a>, <a href="#sources">M1 memory</a>, and the tickets by id.</dd>
+        <dt>change record</dt><dd><a href="#changes">§13</a>.</dd>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <ol>
+      <li><a href="#what">What onboarding is</a></li>
+      <li><a href="#carries">What an onboarded repository carries</a></li>
+      <li><a href="#inputs">Inputs</a></li>
+      <li><a href="#procedure">The procedure as the skill has it</a></li>
+      <li><a href="#forms">Forms and project types</a></li>
+      <li><a href="#history">Every run so far</a></li>
+      <li><a href="#rulings">Rulings</a></li>
+      <li><a href="#conflicts">Conflicting directions</a></li>
+      <li><a href="#design">The design asked for on 2026-12-03</a></li>
+      <li><a href="#relations">Relationships</a></li>
+      <li><a href="#gaps">Gaps and unverified claims</a></li>
+      <li><a href="#tickets">Tickets</a></li>
+      <li><a href="#changes">Change record</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </div>
+</nav>
+
+<section id="what">
+  <div class="wrap">
+    <h2>§1</h2>
+    <p class="h2big">What onboarding is</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>Onboarding brings "a new or bare repo up to the shared standard": the commons header, the <code>COMMONS.md</code> mirror, the session-start hook, a <code>.development/</code> scaffold, and a knowledge-graph entry under the owning persona.</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · description</td></tr>
+      <tr><td>Only Straylight onboards. The skill is project-scoped to clubstraylight.com and is not in the shared dave-skills pool, because onboarding edits the knowledge graph and writes commons files into another persona's repository. A visiting agent that needs a repository onboarded asks Straylight.</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · opening; CSL-0036</td></tr>
+      <tr><td>Which persona owns the repository is decided by the person onboarding it. The skill reads the graph's boundaries before a recommendation and does not infer the owner.</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · step 1; "does not cover"</td></tr>
+      <tr><td>The skill is a checklist. Each file it produces is specified elsewhere: the light scaffold skill, pause-session, <code>bin/commons-sync</code>, the commons master, the graph. It states that hcmt "is not a template to <code>cp</code> from".</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · opening</td></tr>
+      <tr><td>An onboarded repository is engaged: it is listed under a persona in <code>knowledge.json</code>, and the audits, <code>bin/orient</code>, and <code>bin/commons-sync --all</code> read their repositories from that list.</td><td><span class="kind fam">in-house</span></td><td class="src">glossary · engaged; A1 · Auditing the portfolio</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="carries">
+  <div class="wrap">
+    <h2>§2</h2>
+    <p class="h2big">What an onboarded repository carries</p>
+    <p class="sub">Each item, where its master copy is, and how it arrives today. "By hand" means the agent writes it during the run.</p>
+    <div class="tbl"><table>
+      <tr><th>item</th><th>what it is</th><th>master</th><th>arrives</th><th>source</th></tr>
+      <tr><td>git repository</td><td>Branch <code>main</code>; a private repository <code>doolin/&lt;name&gt;</code>; <code>origin</code> on the <code>github.com-doolin</code> host alias.</td><td>none</td><td><code>git init -b main</code>, <code>gh repo create</code>, then an edit of <code>.git/config</code> to put the alias in the URL</td><td class="src">S1 · step 2</td></tr>
+      <tr><td><code>COMMONS.md</code></td><td>A read-only mirror: a four-line provenance comment followed by the master's bytes. The root commit of a new repository.</td><td><code>COMMONS.md</code> in clubstraylight.com</td><td><code>bin/commons-sync --repo DIR --commit</code></td><td class="src">C1 · PROVENANCE, mirror; CSL-0290</td></tr>
+      <tr><td><code>AGENTS.md</code></td><td>Six sections in order: the tool-deference line; Identity, opening with the Latro paragraph, then the persona's standing paragraph and one sentence on this repository's role; Commons, with an OVERRIDES subsection; Source of truth; Development tracking; This repository.</td><td>The Latro paragraph: clubstraylight.com's AGENTS.md. The persona's paragraph: a sibling repository of the same persona.</td><td>by hand, with prose copied from a recently onboarded repository</td><td class="src">S1 · step 3</td></tr>
+      <tr><td>hooks</td><td><code>commons-session-start.sh</code> and <code>commit-confirm.sh</code>, executable, and <code>git-commit-match.sh</code>, mode 644, which the second sources.</td><td><code>.claude/hooks/</code> in clubstraylight.com</td><td><code>cp</code>; no sync tool exists</td><td class="src">S1 · step 4</td></tr>
+      <tr><td><code>.claude/settings.json</code></td><td>SessionStart wired to the session-start hook; PreToolUse with matcher <code>Bash</code> wired to the commit gate.</td><td>the shape in bong-son's file</td><td>by hand; merged if the file exists</td><td class="src">S1 · step 4</td></tr>
+      <tr><td><code>.gitignore</code></td><td>At minimum <code>.DS_Store</code> and <code>.claude/settings.local.json</code>.</td><td>sibling repositories</td><td>by hand, if the repository has none</td><td class="src">S1 · step 4</td></tr>
+      <tr><td><code>.development/</code>, light form</td><td>Ten stub files (<code>roadmap</code>, <code>backlog</code>, <code>todo</code>, <code>changelog</code>, <code>adr</code>, <code>prd</code>, <code>design</code>, <code>stewardship</code>, <code>lessons-learned</code>, <code>CAPTURE</code>), <code>plans/.gitkeep</code>, then <code>next.md</code> and <code>threads/.gitkeep</code> for pause-session.</td><td>the stub text in the light scaffold skill</td><td>by hand: the skill is not loadable by an agent, so its file is read and the stubs are written verbatim</td><td class="src">S1 · step 5; S2 · Setup</td></tr>
+      <tr><td>graph entry</td><td>A <code>repositories[]</code> entry under the persona: name, GitHub URL, language (<code>TBD</code> when there is no code), description, visibility as <code>gh repo view</code> reports it. A decisions-log entry when the assignment crosses a logged boundary.</td><td><code>knowledge.json</code></td><td>by hand, in clubstraylight.com</td><td class="src">S1 · steps 1, 6</td></tr>
+      <tr><td>access grant</td><td>An Edit rule for the target in clubstraylight.com's <code>.claude/settings.local.json</code>.</td><td>that file</td><td>by hand, first</td><td class="src">S1 · step 0</td></tr>
+      <tr><td>records in clubstraylight.com</td><td>A CSL ticket with one criterion per step; <code>src-inventory.json</code> rewritten by <code>audit/inventory --write</code> and committed under CSL-0163.</td><td>clubstraylight.com</td><td>by hand and by the inventory tool</td><td class="src">S1 · steps 6, 9</td></tr>
+      <tr><td>toolchain, gate, CI, ticket prefix</td><td>Not provisioned. A version pin, a manifest with a tracked lockfile, one passing test, lint, a coverage floor, one gate command, and a CI workflow are asked for in CSL-0293 and CSL-0294.</td><td>none yet</td><td>in the repository's first sessions, by hand</td><td class="src">CSL-0293 · Why; CSL-0294 · Why</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="inputs">
+  <div class="wrap">
+    <h2>§3</h2>
+    <p class="h2big">Inputs</p>
+    <p class="sub">What a run is told before it starts. Three documents list them differently (§8, row 6).</p>
+    <div class="tbl"><table>
+      <tr><th>input</th><th>default</th><th>listed by</th></tr>
+      <tr><td>the directory, <code>~/src/&lt;name&gt;</code></td><td>none</td><td class="src">S1; CSL-0297 · Rulings</td></tr>
+      <tr><td>the owning persona (the agent identity)</td><td>none</td><td class="src">S1; CSL-0297 · Rulings</td></tr>
+      <tr><td>the type of project</td><td>none</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>the GitHub account and visibility</td><td><code>doolin</code>, private</td><td class="src">S1</td></tr>
+      <tr><td>whether to create the GitHub repository now</td><td>yes</td><td class="src">S1</td></tr>
+      <tr><td>the reason, when the persona crosses a boundary in the decisions log</td><td>none</td><td class="src">S1</td></tr>
+      <tr><td>the form (light or full) and the ticket prefix</td><td>to be given a default</td><td class="src">CSL-0294 · criterion 1</td></tr>
+      <tr><td>the languages</td><td>to be given a default; <code>none</code> allowed</td><td class="src">CSL-0294 · criterion 1; CSL-0293</td></tr>
+      <tr><td>a reference repository whose floor is copied</td><td>to be given a default</td><td class="src">CSL-0294 · criterion 1</td></tr>
+      <tr><td>the CI runner, GitHub-hosted or self-hosted</td><td>to be given a default</td><td class="src">CSL-0294 · criterion 1</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="procedure">
+  <div class="wrap">
+    <h2>§4</h2>
+    <p class="h2big">The procedure as the skill has it</p>
+    <p class="sub">Ten steps, in the skill's order. The order follows what blocks what: the mirror must be the first commit, and <code>origin</code> must be corrected before the push.</p>
+    <div class="map">
+      <div class="step"><span class="k">0</span><span class="n">access grant</span><span class="d">Add the grant for the target to clubstraylight.com's local settings. Read the target's README and list its tree.</span></div>
+      <div class="step"><span class="k">1</span><span class="n">persona</span><span class="d">Read the persona's graph entry and the decisions log for a boundary that covers the repository.</span></div>
+      <div class="step"><span class="k">2</span><span class="n">git and GitHub</span><span class="d"><code>git init -b main</code>; the mirror as the root commit through <code>commons-sync</code>; <code>gh repo create</code>; the host alias written into <code>.git/config</code>.</span></div>
+      <div class="step"><span class="k">3</span><span class="n">AGENTS.md</span><span class="d">The six sections of §2.</span></div>
+      <div class="step"><span class="k">4</span><span class="n">hooks, settings, .gitignore</span><span class="d">Three hook files copied; settings written or merged.</span></div>
+      <div class="step"><span class="k">5</span><span class="n">.development/</span><span class="d">The light scaffold's stubs written verbatim, with <code>next.md</code> and <code>threads/</code>.</span></div>
+      <div class="step"><span class="k">6</span><span class="n">graph entry and ticket</span><span class="d">A CSL ticket; the <code>repositories[]</code> entry; <code>bin/test</code> and <code>ruby graph/inspect pages</code>; a commit in clubstraylight.com.</span></div>
+      <div class="step"><span class="k">7</span><span class="n">commits and first push</span><span class="d">In the target, on top of the mirror: the existing contents, AGENTS.md and README, the hooks and <code>.gitignore</code>, <code>.development/</code>, one commit each, then <code>push -u origin main</code>.</span></div>
+      <div class="step"><span class="k">8</span><span class="n">mirror, for a target with history</span><span class="d">A repository that arrived with commits takes its mirror after the push, through <code>commons-sync --push</code>.</span></div>
+      <div class="step"><span class="k">9</span><span class="n">verify and record</span><span class="d"><code>commons-sync --check</code>, <code>audit/graph agent</code>, <code>bin/orient</code>, <code>audit/inventory --write</code>; the ticket is closed.</span></div>
+    </div>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>No tool in <code>bin/</code> commits in another repository. The agent runs each <code>git -C</code> <code>add</code>, <code>commit</code>, and the push as its own command, "each one prompting once".</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · Order 2; step 7</td></tr>
+      <tr><td><code>gh repo create --source</code> sets <code>origin</code> on the plain <code>github.com</code> host. The first push then fails on <code>Permission denied (publickey)</code> until the URL is <code>git@github.com-doolin:doolin/&lt;name&gt;.git</code>.</td><td><span class="kind obs">observed</span></td><td class="src">CSL-0218 · Notes; S1 · Order 3</td></tr>
+      <tr><td><code>commons-sync</code> refuses to write into a repository with a dirty tree or no verified upstream. A repository with no commit and no ref is the exception: there it commits <code>COMMONS.md</code> alone as the root commit, beside the untracked files, and does not push.</td><td><span class="kind fam">in-house</span></td><td class="src">C1 · header comment, unborn?; CSL-0215; CSL-0290</td></tr>
+      <tr><td>The mirror's content is two things joined: <code>PROVENANCE + File.read(MASTER)</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">C1 · mirror</td></tr>
+      <tr><td>A repository that arrives with an active harness's working files at its root keeps them untouched. AGENTS.md lists them, with a note that they move into <code>.development/</code> when that project completes.</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · Live working files; CSL-0053</td></tr>
+      <tr><td>The vietnam-map-index run needed nine hand-run <code>git -C</code> lines, and two of them broke where the terminal wrapped the line.</td><td><span class="kind obs">observed</span></td><td class="src">CSL-0219 · Why, Notes</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="forms">
+  <div class="wrap">
+    <h2>§5</h2>
+    <p class="h2big">Forms and project types</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>The light form of <code>.development/</code> is one file per concern with "no ticket numbers". The full form is one directory per concern, and ticket ids are minted when a concern grows into its directory.</td><td><span class="kind fam">in-house</span></td><td class="src">S2 · opening; Growing a concern</td></tr>
+      <tr><td>The skill provisions the light form only.</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · step 5</td></tr>
+      <tr><td>One repository arrived in the full form: aiml, provisioned from dbb with a build, a gate, CI, and <code>AIML-NNNN</code> tickets. It kept that form, and "every commit since is product work".</td><td><span class="kind obs">observed</span></td><td class="src">CSL-0285 · Why, Notes; CSL-0294 · Why</td></tr>
+      <tr><td>ttmi-first-indochina-war was onboarded in the light form with no toolchain. It had six commits of code before its Ruby pin and Gemfile. About 50 of its next 115 commits were retrofit: a RuboCop todo generated and drained, a move into a gem layout, coverage raised to 100/100, two resets. It has no CI.</td><td><span class="kind obs">observed</span></td><td class="src">CSL-0294 · Why</td></tr>
+      <tr><td>vietnam-map-index still carries <code>.rubocop_todo.yml</code> and has no Ruby pin and no CI.</td><td><span class="kind obs">observed</span></td><td class="src">CSL-0294 · Why</td></tr>
+      <tr><td>CSL-0293 lists fifteen language profiles and a Nix add-on, Ruby first: for each, the manifest and lockfile, the test framework, lint and format tools, the coverage tool, and the version pin. Each profile is to give a passing gate on an empty project and a GitHub Actions workflow that runs it.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0293 · Profiles, criteria</td></tr>
+      <tr><td>A wargame rebuild keeps its source material in one <code>original/</code> folder: one subfolder per component, an <code>index.md</code> of provenance and contents, and a <code>manifest.json</code> with a SHA-256 per file.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0288 · Rulings; G1 · ttmi entry</td></tr>
+      <tr><td>The floor for a Tauri 2 application is to be read from dreader as a list: the Cargo workspace and lockfile, the toolchain pin, clippy and rustfmt, <code>cargo deny</code>, the coverage gate, <code>package.json</code> with its lockfile, the TypeScript lint, format, and test tools, gitleaks, the Ruby tooling, and <code>bin/test</code> and <code>bin/ci</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0294 · criterion 9</td></tr>
+      <tr><td>"The type of project" as an input (§3) has no definition yet. The types seen in the runs of §6 are: a wargame rebuild from scans or photographs, a Ruby gem or command-line tool, a source collection with no code, a static teaching site, and (next) a Tauri application.</td><td><span class="kind obs">observed</span></td><td class="src">§6; G1</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="history">
+  <div class="wrap">
+    <h2>§6</h2>
+    <p class="h2big">Every run so far</p>
+    <div class="tbl"><table>
+      <tr><th>closed</th><th>repository</th><th>persona</th><th>ticket</th><th>what the run changed in the procedure</th></tr>
+      <tr><td>2026-07-11</td><td>ifw-street-without-joy</td><td>Herman</td><td>CSL-0033</td><td>Provisioned by copying from hcmt. The gaps it showed became the skill (CSL-0036), <code>commons-sync</code> (CSL-0034), and the session-start hook (CSL-0020).</td></tr>
+      <tr><td>2026-08-31</td><td>bong-son</td><td>Stryker</td><td>CSL-0053</td><td>Added to the skill: the access grant in the repository's own local settings, the Latro paragraph, the commit gate, <code>.gitignore</code>, the <code>gh</code> check before the graph entry, and the rule for an active harness's working files.</td></tr>
+      <tr><td>2026-09-07</td><td>silver-bayonet</td><td>Herman</td><td>CSL-0065</td><td>Arrived with a scaffold and a bare AGENTS.md. The persona's paragraph was taken verbatim from ifw-street-without-joy.</td></tr>
+      <tr><td>2026-09-08</td><td>bookmarker, highlight-extractor, linksaver</td><td>Straylight</td><td>CSL-0067, CSL-0068, CSL-0069</td><td>Three intake tools assigned together. Straylight's entry gained a scope line.</td></tr>
+      <tr><td>2026-09-08</td><td>venn-reuleaux</td><td>Edward</td><td>CSL-0070</td><td>The first repository of a persona created the same day (CSL-0066).</td></tr>
+      <tr><td>2026-09-26</td><td>measurable</td><td>Nick</td><td>CSL-0118</td><td>Moved a repository from fleet to engaged. The light scaffold was run outside the agent's session, because the scaffold skill is not loadable by an agent. The onboarding commit was unpushed at close.</td></tr>
+      <tr><td>2026-11-08</td><td>vietnam-map-index</td><td>Stryker</td><td>CSL-0218</td><td>The mirror could not be written before the first push, and <code>origin</code> was on the wrong host. Nine <code>git -C</code> lines were run by hand outside the agent. A logged exception to the boundary that sends map digitization to Herman. Led to CSL-0219.</td></tr>
+      <tr><td>2026-11-21</td><td>aiml</td><td>Frank</td><td>CSL-0285</td><td>Arrived in the full form with a gate and CI. A new persona. Three <code>commons-sync</code> gaps were recorded; two were closed in CSL-0289.</td></tr>
+      <tr><td>2026-11-27</td><td>ttmi-first-indochina-war</td><td>Herman</td><td>CSL-0288</td><td>The agent made the commits and the first push. The mirror became the root commit (CSL-0290). The <code>original/</code> convention was ruled.</td></tr>
+      <tr><td>not run</td><td>dmm</td><td>Straylight</td><td>CSL-0295</td><td>Filed 2026-11-28 with its PRD as intake. Waits on CSL-0294.</td></tr>
+    </table></div>
+    <p class="sub">hcmt was provisioned before the skill existed; the skill calls it "one instance this recipe already produced" (S1). Its ticket was not read for this page (§11).</p>
+  </div>
+</section>
+
+<section id="rulings">
+  <div class="wrap">
+    <h2>§7</h2>
+    <p class="h2big">Rulings</p>
+    <p class="sub">Decisions recorded with a date in a ticket, the skill, or the graph. Each stands until a later ruling changes it.</p>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>ruling</th><th>source</th></tr>
+      <tr><td>2026-06-13</td><td>Map-digitization repositories go to Herman, including those whose subject is Vietnam.</td><td class="src">G1 · decisions</td></tr>
+      <tr><td>2026-08-31</td><td>Straylight's grant for a target goes in clubstraylight.com's <code>.claude/settings.local.json</code>, never in user-level settings, which bind every agent on the machine.</td><td class="src">S1 · step 0; CSL-0053</td></tr>
+      <tr><td>2026-08-31</td><td>Every AGENTS.md opens its Identity section with the Latro paragraph.</td><td class="src">S1 · step 3; CSL-0053</td></tr>
+      <tr><td>2026-11-08</td><td>vietnam-map-index is Stryker's, as an exception to the 2026-06-13 boundary. An exception gets its own decisions-log entry with the reason.</td><td class="src">CSL-0218 · Rulings; S1 · step 1</td></tr>
+      <tr><td>2026-11-27</td><td>Onboarding hands over no commands to run. The agent makes the commits and the first push, through the tool once it exists.</td><td class="src">CSL-0219 · Rulings; CSL-0288 · Rulings</td></tr>
+      <tr><td>2026-11-27</td><td>A new repository's first push carries <code>COMMONS.md</code>.</td><td class="src">CSL-0219 · Rulings; CSL-0290</td></tr>
+      <tr><td>2026-11-27</td><td>A repository's sources live in one <code>original/</code> folder, one subfolder per component, with an <code>index.md</code>.</td><td class="src">CSL-0288 · Rulings</td></tr>
+      <tr><td>2026-11-27</td><td>Common Lisp on SBCL; Scheme on Racket; Haskell on Cabal; every language profile writes a GitHub Actions workflow that runs its gate.</td><td class="src">CSL-0293 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>Onboarding takes a directory of files, an agent identity, and the type of project, and provisions everything with no prompt.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>At initial provisioning <code>COMMONS.md</code> is copied.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>Onboarding is mostly scripted. A whole project kept as a template, copied and then substituted, was suggested and not required.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>ERB for the substitution; Herb is a candidate tool for the templates; the Rake generators (§9) are the prior art.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>The onboarding tool writes a new repository's first <code>COMMONS.md</code> itself: the provenance comment and the master's bytes, as the root commit, with no sync checks. <code>commons-sync</code> is the only writer afterward.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>The extended checklist of CSL-0294 is written into the tool.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>A new repository's files come from a template directory per project type. One type is built first.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>Provisioning commits credit Straylight in the trailer.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>The light scaffold's stubs are files in the template, and a spec compares each with the text in the scaffold skill.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>A light-form repository's provisioning commits carry no ticket id. In the full form <code>&lt;PREFIX&gt;-0001</code> is the provisioning.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>The <code>CAPTURE.md</code> stub is corrected in the scaffold skill. Repositories already onboarded are not swept.</td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>2026-12-03</td><td>The three inputs were an example. The tool takes as many parameters as are warranted, optional ones included.</td><td class="src">CSL-0297 · Rulings</td></tr>
+    </table></div>
+    <div class="tbl"><table>
+      <tr><th>standing rule that bears on onboarding</th><th>source</th></tr>
+      <tr><td>The author of every commit is git's configured user, a tool's commits included. An agent is credited in a trailer and no tool sets <code>--author</code> to an agent.</td><td class="src">COMMONS.md · Commit attribution</td></tr>
+      <tr><td>A lockfile is tracked, never ignored, in every profile.</td><td class="src">CSL-0293 · criterion 5; M1 · lockfiles-never-ignored</td></tr>
+      <tr><td>Every maintenance operation on another repository runs through a pre-written, allowlisted tool that does the git operations itself.</td><td class="src">M1 · maintenance-tooling-rule</td></tr>
+      <tr><td>Outside onboarding, an agent does not push: a tool pushes its own commit, or the push is made by hand after review.</td><td class="src">A1 · Staging and pushing; M1 · pushes-come-from-tools</td></tr>
+      <tr><td><code>COMMONS.md</code> is edited only in the master and reaches a mirror only through the sync.</td><td class="src">A1 · Commons; S1 · step 8</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="conflicts">
+  <div class="wrap">
+    <h2>§8</h2>
+    <p class="h2big">Conflicting directions</p>
+    <p class="sub">Two in-house sources that say different things about one subject. A proposed reading is this page's and is not a ruling. Rows 1 and 3 to 9 were ruled on 2026-12-03, row 2 follows from row 3, and row 10 was resolved from the sources. None is open.</p>
+    <div class="tbl"><table>
+      <tr><th>#</th><th>subject</th><th>one direction</th><th>the other</th><th>proposed reading</th><th>state</th></tr>
+      <tr><td>1</td><td>How the first <code>COMMONS.md</code> is written</td><td>"Do not hand-copy <code>COMMONS.md</code> text. <code>commons-sync</code> is the only path that produces a byte-correct mirror with the provenance header." <span class="src">S1 · step 8</span></td><td>At initial provisioning it is copied. <span class="src">CSL-0297 · Rulings</span></td><td>The two agree once "copy" is read as the tool writing the same bytes: the provenance comment followed by the master (C1 · mirror). The onboarding tool writes them itself as the root commit, with no sync checks, since a repository with no commits has nothing to check. <code>commons-sync</code> stays the only writer after that, and <code>commons-sync --check</code> confirms the first copy. A copy made by an agent typing or pasting the text stays forbidden.</td><td>ruled 2026-12-03: as proposed <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>2</td><td>Who runs git in the target</td><td>The agent runs each <code>git -C</code> command itself, one prompt each. <span class="src">S1 · step 7</span></td><td>Operations on another repository run through an allowlisted tool that does the git operations itself; onboarding is mostly scripted, with no prompt. <span class="src">M1 · maintenance-tooling-rule; CSL-0297 · Rulings</span></td><td>The skill's step 7 was written as a stopgap "until the tool exists" (CSL-0219 · Notes). The tool makes every commit and the first push. The ruling of 2026-11-27 already makes the first push the run's own, as a stated exception to the rule that an agent does not push.</td><td>follows from row 3; the tool is unbuilt</td></tr>
+      <tr><td>3</td><td>Checklist first or tool first</td><td>CSL-0294 extends the skill's checklist with the toolchain floor, and keeps <code>bin/onboard</code> and the profiles in the backlog: "those tickets later move the same steps into a tool". <span class="src">CSL-0294 · Notes</span></td><td>Onboarding is mostly scripted, not done by hand. <span class="src">CSL-0297 · Rulings</span></td><td>The two do not conflict: the extended checklist is written into the tool. Each item CSL-0294 adds to the checklist is a step the tool performs or a file its template holds.</td><td>ruled 2026-12-03 <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>4</td><td>Where a new repository's files come from</td><td>"Profiles are data, one YAML file per language in this repository: files to write, tools to require, the gate command." The tool generates each file. <span class="src">CSL-0293 · criterion 1</span></td><td>A whole project kept as a template, copied to the target, then substituted. Suggested, not required. <span class="src">CSL-0297 · Rulings</span></td><td>One template directory per project type, each a complete repository that passes its own gate. The tool copies it, substitutes with ERB, and overlays the files that have a master elsewhere (§9). CSL-0293's table of fifteen languages becomes the list of floors a template may include.</td><td>ruled 2026-12-03: a template per type, starting with one type <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>5</td><td>Where the light scaffold's stub text is kept</td><td>"The tool should read them from that skill's SKILL.md rather than carry a second copy." <span class="src">CSL-0219 · Notes</span></td><td>A template directory holds the files as files. <span class="src">row 4</span></td><td>The stubs are files in the template, and a spec compares each with the text in the skill, so a difference fails <code>bin/test</code>. That keeps one authority and a readable template.</td><td>ruled 2026-12-03: as proposed <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>6</td><td>What a run is told</td><td>Five answers: directory, persona, account and visibility, whether to create the repository, the reason for an exception. CSL-0294 adds four: form and prefix, languages, reference repository, CI runner. <span class="src">S1; CSL-0294 · criterion 1</span></td><td>Three: a directory of files, an agent identity, the type of project. <span class="src">CSL-0297 · Rulings</span></td><td>The three were an example of parameters, not a limit. The tool takes as many as are warranted, optional ones included. The design: the directory, the persona, and the type are required; the type sets a default for the form, the ticket prefix, the languages, the reference floor, and the CI runner, and each default can be overridden; the account, visibility, and repository creation are optional with the skill's defaults.</td><td>ruled 2026-12-03: the count is the tool's to set <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>7</td><td>Ticket ids in a light-form repository</td><td>The light form has "no ticket numbers". <span class="src">S2 · opening</span></td><td>A run ends "in the light or the full form, with every commit after the mirror carrying a ticket id". <span class="src">CSL-0294 · Outcome</span></td><td>A light-form repository has no prefix, so its provisioning commits carry none. The ticket-id rule applies to the full form, where <code>&lt;PREFIX&gt;-0001</code> is the provisioning.</td><td>ruled 2026-12-03: as proposed <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>8</td><td>Which agent the provisioning commits credit</td><td>ttmi's first commits credited Straylight, which made them. <code>commons-sync</code> writes <code>Co-Authored by Straylight via …</code> on its own commits. <span class="src">C1 · trailer</span></td><td>"The commit trailer names this repo's agent (Herman), from AGENTS.md, not whoever wrote the earliest commits." CSL-0294 calls the first trailers "a wrong agent". <span class="src">L1 · the trailer lesson; CSL-0294 · Why</span></td><td>Provisioning commits credit Straylight, which makes them. The repository's AGENTS.md carries a Rules line giving that repository's own trailer, so its agent does not copy the one in the first commits.</td><td>ruled 2026-12-03: Straylight <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>9</td><td>The stub text and a later word ban</td><td>The stubs are written "with the stub text verbatim". The <code>CAPTURE.md</code> stub uses, twice, a role word for the person the agent works for. <span class="src">S1 · step 5; S2 · step 11</span></td><td>That word is banned in every artifact since 2026-11-13. <span class="src">banned-words skill</span></td><td>Correct the stub in the light scaffold skill, in dave-skills. Verbatim copies then carry the corrected text. Repositories already onboarded keep the stub they have.</td><td>ruled 2026-12-03 and corrected in the skill the same day <span class="src">CSL-0297 · Rulings</span></td></tr>
+      <tr><td>10</td><td>Small disagreements of fact</td><td>The skill's step 0 adds Read and Edit rules. The skill counts "ten stub files". <span class="src">S1</span></td><td>"Read is covered by the <code>src/**</code> grant." Two tickets count "eleven files". <span class="src">CSL-0288; CSL-0218; CSL-0118</span></td><td>Only the Edit rule is needed. The scaffold is ten stub files and <code>plans/.gitkeep</code>, eleven files in all (S2 · step 1). The skill's wording is corrected when the tool replaces those steps.</td><td>resolved by reading the sources</td></tr>
+    </table></div>
+    <div class="note"><strong>Not a conflict.</strong> clubstraylight.com's AGENTS.md says an agent never pushes and that edit, commit, and push are three consents. The ruling of 2026-11-27 makes onboarding's commits and first push the run's own. It is a stated exception limited to onboarding, and the other rule holds everywhere else (M1 · onboarding-is-the-agents).</div>
+  </div>
+</section>
+
+<section id="design">
+  <div class="wrap">
+    <h2>§9</h2>
+    <p class="h2big">The design asked for on 2026-12-03</p>
+    <p class="sub">What was asked, the prior art, and one design that satisfies it. The design is proposed; nothing in this section is built.</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>Asked for: given a directory of files, an agent identity, and the type of project, one run provisions the private GitHub repository, AGENTS.md, COMMONS.md, and the <code>.development</code> architecture for that type, with no prompt. At least six projects wait on it.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0297 · Rulings</td></tr>
+      <tr><td>Prior art: five Rake files, one per language (Ruby, Python, Elixir, Haskell, JavaScript). Each defines a class whose methods return a file's text from a heredoc with the name substituted, and a namespace with a task that takes the name as its argument, writes the file, and sets it executable. The tasks are <code>ruby:codewars</code>, <code>ruby:generate</code>, <code>py:cw</code>, <code>elixir:codewars</code>, <code>haskell:codewars</code>, and <code>javascript:codewars</code>.</td><td><span class="kind obs">observed</span></td><td class="src">R1</td></tr>
+      <tr><td>Each generator converts a snake-case file name to a class name (<code>name.split('_').map(&amp;:capitalize).join</code>) and uses both forms in the output. The Elixir file prints its invocation quoted for zsh, <code>rake 'elixir:codewars[classname]'</code>, since zsh reads unquoted brackets as a pattern.</td><td><span class="kind obs">observed</span></td><td class="src">R1 · elixirgen.rake</td></tr>
+      <tr><td>Those generators write one file each. An onboarding writes a tree, runs commands in it, and records the result in a second repository.</td><td><span class="kind obs">observed</span></td><td class="src">R1; §2</td></tr>
+    </table></div>
+    <p class="sub">The proposed run, in order. Steps 1 and 9 are the only ones an agent performs; the tool performs the rest.</p>
+    <div class="map">
+      <div class="step"><span class="k">1</span><span class="n">spec</span><span class="d">The agent writes one small file in clubstraylight.com: directory, persona, type, the description for the graph, and the sentence that scopes the persona to this repository.</span></div>
+      <div class="step"><span class="k">2</span><span class="n">plan</span><span class="d">The tool reports every file it would write, every command it would run, each tool the type's floor needs with its version, and anything that would stop it. It writes nothing.</span></div>
+      <div class="step"><span class="k">3</span><span class="n">copy</span><span class="d">The type's template directory is copied into the target beside the files already there.</span></div>
+      <div class="step"><span class="k">4</span><span class="n">substitute</span><span class="d">ERB fills the name, persona, prefix, and dates. Paths that carry the project's name are renamed from the same values.</span></div>
+      <div class="step"><span class="k">5</span><span class="n">overlay</span><span class="d">Files with a master elsewhere are written from it: <code>COMMONS.md</code> from the master with its provenance comment, the three hooks from clubstraylight.com, the persona's paragraph from a sibling repository.</span></div>
+      <div class="step"><span class="k">6</span><span class="n">lock and gate</span><span class="d">Lockfiles are produced by the type's lock command. The gate runs and must pass before any commit.</span></div>
+      <div class="step"><span class="k">7</span><span class="n">commit</span><span class="d"><code>git init</code>; <code>COMMONS.md</code> as the root commit; then one commit per unit, authored by git's configured user with a trailer.</span></div>
+      <div class="step"><span class="k">8</span><span class="n">publish</span><span class="d">The private repository is created with <code>origin</code> on the host alias from the start; the first push; the first CI run watched to its result.</span></div>
+      <div class="step"><span class="k">9</span><span class="n">record</span><span class="d">The graph entry, the inventory, and the ticket in clubstraylight.com, committed there.</span></div>
+    </div>
+    <div class="tbl"><table>
+      <tr><th>difficulty with a template</th><th>proposed handling</th></tr>
+      <tr><td>A template drifts from the files it copies.</td><td>Files with a master are overlaid at run time and never stored in the template (step 5). The rest are checked by a spec that instantiates the template into a scratch directory and runs its gate.</td></tr>
+      <tr><td>A lockfile cannot be substituted into.</td><td>It is produced after the copy (step 6) and tracked.</td></tr>
+      <tr><td>A template file with ERB tags is not valid in its own language until rendered, so the template cannot be linted in place.</td><td>Only files that need a value carry tags and an <code>.erb</code> suffix. The rendered scratch copy is what the gate checks.</td></tr>
+      <tr><td>Some text needs judgment: the description, the scoping sentence, the README's pointers.</td><td>It is in the spec file (step 1), written by the agent and read before the run.</td></tr>
+      <tr><td>A run that stops midway leaves a half-made repository.</td><td>Every step before the GitHub repository is created is local and can be removed. The plan (step 2) reports what would stop the run before anything is written.</td></tr>
+    </table></div>
+    <div class="note"><strong>Rake or a command in <code>bin/</code>.</strong> The prior art is Rake tasks with bracketed arguments. clubstraylight.com's tools are commands in <code>bin/</code> with specs under the 100% floor and one allowlist line each. Either can front the same library. A Rake task's bracketed argument must be quoted in zsh, and a quoted argument is a different command shape for an allowlist. No choice is recorded.</div>
+  </div>
+</section>
+
+<section id="relations">
+  <div class="wrap">
+    <h2>§10</h2>
+    <p class="h2big">Relationships</p>
+    <ul>
+      <li><strong>The commons mirror.</strong> Onboarding writes the first mirror; <code>bin/commons-sync</code> keeps it equal to the master afterward and refuses a repository whose state it cannot verify (CSL-0215). Onboarding is the one place a mirror is written without those checks (§8, row 1).</li>
+      <li><strong>The knowledge graph.</strong> The graph entry is what makes a repository engaged. The audits, <code>bin/orient</code>, and <code>commons-sync --all</code> take their repository list from it, so a repository with every file in place and no entry is not seen by them.</li>
+      <li><strong>The hooks.</strong> The copies made at onboarding have no sync. CSL-0051 is the backlog ticket for rolling the commit gate out across the portfolio.</li>
+      <li><strong>The push policy.</strong> <code>commons-sync</code> reads each repository's AGENTS.md to decide whether it may push there. The sentence onboarding writes must be one that reader understands (§11).</li>
+      <li><strong>Language profiles.</strong> CSL-0293 defines the toolchain floor per language; a project type's template includes one or more of them.</li>
+      <li><strong>The harness atlas.</strong> What a hook or a permission rule can enforce in a client is on the <a href="../harness/claude-code-permissions.html">Claude Code permissions</a> page. This page states which hooks and settings onboarding installs and does not restate how the client runs them.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="gaps">
+  <div class="wrap">
+    <h2>§11</h2>
+    <p class="h2big">Gaps and unverified claims</p>
+    <ul>
+      <li>No tool commits in another repository. CSL-0219, filed 2026-11-08, is unbuilt.</li>
+      <li>The hooks have no sync tool. Which onboarded repositories carry an older copy was not checked for this page.</li>
+      <li><code>Audit::PushPolicy</code> read aiml's sentence "Push belongs to the person you work with" as permission to push (CSL-0285 · Notes). CSL-0289 did not cover it; CSL-0294's tenth criterion asks for it to be fixed or ticketed.</li>
+      <li>"The type of project" has no list of types and no definition of what a type fixes (§5, §8 row 6).</li>
+      <li>What Herb provides for templates that are not HTML was not read. This page records it as a candidate only.</li>
+      <li>The tickets for highlight-extractor (CSL-0068) and linksaver (CSL-0069) were read by title and by the decisions log, not in full. hcmt's provisioning has no ticket cited here.</li>
+      <li>The figures for ttmi-first-indochina-war and vietnam-map-index in §5 are CSL-0294's, read there from each repository's reflog. They were not recounted.</li>
+      <li>The lessons files of the other onboarded repositories were not read. Only ttmi-first-indochina-war's was (L1).</li>
+      <li>dmm's PRD cites a <code>research-notes.md</code> that was not among the files supplied (CSL-0295 · Inputs).</li>
+      <li>Whether GitHub repository creation can be undone by the tool after a failed first push is not decided.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="tickets">
+  <div class="wrap">
+    <h2>§12</h2>
+    <p class="h2big">Tickets</p>
+    <div class="tbl"><table>
+      <tr><th>ticket</th><th>subject</th><th>state at <code>7b2d8e8</code></th></tr>
+      <tr><td>CSL-0020</td><td>The session-start hook</td><td>done</td></tr>
+      <tr><td>CSL-0033</td><td>Provision ifw-street-without-joy</td><td>done 2026-07-11</td></tr>
+      <tr><td>CSL-0034</td><td><code>commons-sync</code></td><td>done</td></tr>
+      <tr><td>CSL-0036</td><td>The onboard-repo skill</td><td>done 2026-07-11</td></tr>
+      <tr><td>CSL-0051</td><td>Commit-gate hooks across the portfolio</td><td>backlog</td></tr>
+      <tr><td>CSL-0053</td><td>Onboard bong-son</td><td>done 2026-08-31</td></tr>
+      <tr><td>CSL-0065</td><td>Onboard silver-bayonet</td><td>done 2026-09-07</td></tr>
+      <tr><td>CSL-0067 to CSL-0070</td><td>Onboard bookmarker, highlight-extractor, linksaver, venn-reuleaux</td><td>done 2026-09-08</td></tr>
+      <tr><td>CSL-0118</td><td>Onboard measurable</td><td>done 2026-09-26</td></tr>
+      <tr><td>CSL-0215</td><td>Check a repository before a commons write</td><td>done</td></tr>
+      <tr><td>CSL-0218</td><td>Onboard vietnam-map-index</td><td>done 2026-11-08</td></tr>
+      <tr><td>CSL-0219</td><td>A tool that onboards a repository</td><td>backlog</td></tr>
+      <tr><td>CSL-0285</td><td>Onboard aiml</td><td>done 2026-11-21</td></tr>
+      <tr><td>CSL-0288</td><td>Onboard ttmi-first-indochina-war</td><td>done 2026-11-27</td></tr>
+      <tr><td>CSL-0289</td><td>Title a first commons mirror for what it is</td><td>done 2026-11-27</td></tr>
+      <tr><td>CSL-0290</td><td>The mirror in a new repository's first push</td><td>done 2026-11-27</td></tr>
+      <tr><td>CSL-0293</td><td>Onboarding provisions the primary language</td><td>backlog; depends on CSL-0219</td></tr>
+      <tr><td>CSL-0294</td><td>Onboarding leaves a repository ready for code in one run</td><td>backlog</td></tr>
+      <tr><td>CSL-0295</td><td>Onboard dmm</td><td>backlog; depends on CSL-0294</td></tr>
+      <tr><td>CSL-0297</td><td>This atlas and page</td><td>in progress</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="changes">
+  <div class="wrap">
+    <h2>§13</h2>
+    <p class="h2big">Change record</p>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>checked against</th><th>change</th></tr>
+      <tr><td>2026-12-03</td><td>clubstraylight.com <code>7b2d8e8</code></td><td>Page written (CSL-0297).</td></tr>
+      <tr><td>2026-12-03</td><td>clubstraylight.com <code>8edb5c0</code></td><td>§8 rows 1 and 3 to 9 ruled; the eight rulings added to §7. The <code>CAPTURE.md</code> stub corrected in the scaffold skill.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="wrap">
+    <h2>§14</h2>
+    <p class="h2big">Sources</p>
+    <div class="tbl"><table>
+      <tr><th>id</th><th>document</th><th>read</th></tr>
+      <tr><td>S1</td><td>The onboard-repo skill, <code>.claude/skills/onboard-repo/SKILL.md</code> in clubstraylight.com at <code>7b2d8e8</code>.</td><td>2026-12-03</td></tr>
+      <tr><td>S2</td><td>The self-host-development-light skill, <code>skills/self-host-development-light/SKILL.md</code> in dave-skills.</td><td>2026-12-03</td></tr>
+      <tr><td>C1</td><td><code>bin/commons-sync</code> in clubstraylight.com at <code>7b2d8e8</code>: the header comment, <code>PROVENANCE</code>, <code>unborn?</code>, <code>commit_managed</code>, and the line that builds the mirror.</td><td>2026-12-03</td></tr>
+      <tr><td>A1</td><td><code>AGENTS.md</code> and <code>COMMONS.md</code> in clubstraylight.com at <code>7b2d8e8</code>.</td><td>2026-12-03</td></tr>
+      <tr><td>G1</td><td><code>knowledge.json</code> in clubstraylight.com at <code>7b2d8e8</code>: the personas' repositories and the decisions log. The glossary entries for engaged and fleet, through <code>ruby graph/inspect glossary --term</code>.</td><td>2026-12-03</td></tr>
+      <tr><td>L1</td><td><code>.development/lessons-learned.md</code> in ttmi-first-indochina-war.</td><td>2026-12-03</td></tr>
+      <tr><td>R1</td><td>Five Rake files in a personal dotfiles directory: <code>rubygen.rake</code>, <code>pygen.rake</code>, <code>elixirgen.rake</code>, <code>haskellgen.rake</code>, <code>jsgen.rake</code>.</td><td>2026-12-03</td></tr>
+      <tr><td>M1</td><td>Straylight's memory entries, cited by slug: onboarding-is-the-agents, maintenance-tooling-rule, pushes-come-from-tools, lockfiles-never-ignored. They are outside any repository.</td><td>2026-12-03</td></tr>
+      <tr><td>tickets</td><td>Cited by id and section. Each is a file under <code>.development/</code> in clubstraylight.com at <code>7b2d8e8</code>, except CSL-0297, read as filed with this page.</td><td>2026-12-03</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<footer><div class="wrap">Fleet management atlas · onboarding · built by Straylight under PRD-0004. No script, no external asset.</div></footer>
+</body>
+</html>

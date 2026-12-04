@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fleet management — atlas index</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../atlas.css">
+</head>
+<body>
+<header class="chrome">
+<nav class="site" aria-label="Straylight">
+<a class="home" href="../../index.html">Straylight</a>
+<a href="../../kb/index.html">knowledge base</a>
+<a href="../../audits/index.html">audits</a>
+<a href="../../atlases/index.html" aria-current="true">atlases</a>
+<a href="../../presentations/index.html">presentations</a>
+<a href="../../quizzes/index.html">quizzes</a>
+<a href="../../search">search</a>
+</nav>
+<nav aria-label="Atlases">
+<a class="home" href="../index.html">atlases</a>
+<span class="group">
+<a href="../harness/claude-code-permissions.html">harness</a>
+<a href="../macos-apps/index.html">macos-apps</a>
+<a href="../aws/index.html">aws</a>
+<a href="../cicd/index.html">cicd</a>
+<a href="../fleet/index.html" aria-current="true">fleet</a>
+</span>
+</nav>
+<nav class="pages" aria-label="fleet atlas">
+<span aria-current="page">index</span>
+<a href="onboarding.html">onboarding</a>
+</nav>
+</header>
+
+<header>
+  <div class="wrap">
+    <p class="kicker"><a href="../index.html">Atlases</a> · Fleet management · index</p>
+    <h1>Managing the repositories under <code>~/src</code></h1>
+    <p class="lede">This atlas holds what the portfolio has decided and observed about managing its own repositories: how one is brought in, and how those already in are kept to the shared standard. It opens with onboarding. Its facts come from the portfolio's own tickets, skills, tools, and rulings, each cited at the commit it was read at.</p>
+    <div class="observed">
+      <dl>
+        <dt>subject</dt><dd>The procedures and tools that act on repositories as a group, starting with <a href="onboarding.html">onboarding</a>.</dd>
+        <dt>version observed</dt><dd>clubstraylight.com at commit <code>7b2d8e8</code>, 2026-12-03; dave-skills as checked out the same day.</dd>
+        <dt>source kinds</dt><dd><span class="kind fam">in-house</span> stated in one of the portfolio's own documents (a ticket, a skill, a tool's source, the knowledge graph), cited by path or ticket · <span class="kind obs">observed</span> read from a repository or a tool's output, with its date · <span class="kind unv">unverified</span> a claim not confirmed at this commit. No fact in this atlas is a vendor's.</dd>
+        <dt>pages</dt><dd><a href="onboarding.html">onboarding</a>. Each page ends with its relationships, its gaps, a change record, and its sources.</dd>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <ol>
+      <li><a href="#terms">Two terms: engaged and fleet</a></li>
+      <li><a href="#lifecycle">A repository's stages</a></li>
+      <li><a href="#pattern">How this atlas differs from the others</a></li>
+      <li><a href="#changes">Change record</a></li>
+    </ol>
+  </div>
+</nav>
+
+<section id="terms">
+  <div class="wrap">
+    <h2>§1</h2>
+    <p class="h2big">Two terms: engaged and fleet</p>
+    <div class="tbl"><table>
+      <tr><th>term</th><th>definition</th><th>kind</th><th>source</th></tr>
+      <tr><td>engaged</td><td>"A repository an identified agent actively engages, as <code>knowledge.json</code> lists it under a persona's <code>repositories</code>. Membership is read from that file, never declared elsewhere. Every other repository is fleet."</td><td><span class="kind fam">in-house</span></td><td class="src">glossary · engaged (CSL-0117)</td></tr>
+      <tr><td>fleet</td><td>"Every repository under <code>~/src</code> that is not engaged: no identified agent engages it, and any agent working in it is ad hoc or anonymous. Management runs may take in the fleet and the engaged repositories together."</td><td><span class="kind fam">in-house</span></td><td class="src">glossary · fleet (CSL-0117)</td></tr>
+    </table></div>
+    <div class="note"><strong>The atlas's title.</strong> By these definitions onboarding moves a repository out of the fleet: once it is listed under a persona it is engaged. The atlas is titled "fleet management" as it was asked for (CSL-0297) and covers the management of both groups. Where a page means only the repositories that are not engaged, it says "fleet" and links this section.</div>
+  </div>
+</section>
+
+<section id="lifecycle">
+  <div class="wrap">
+    <h2>§2</h2>
+    <p class="h2big">A repository's stages</p>
+    <p class="sub">The stages a repository under <code>~/src</code> passes through, with the page for each. One page exists; the others are listed so their absence reads as "not written", not "not known".</p>
+    <div class="map">
+      <div class="step"><span class="k">1</span><span class="n"><a href="onboarding.html">onboarding</a></span><span class="d">A directory becomes a private GitHub repository listed under a persona, carrying the commons mirror, AGENTS.md, the hooks, and a <code>.development/</code> tree.</span></div>
+      <div class="step"><span class="k">2</span><span class="n">the commons mirror</span><span class="d">Each engaged repository's <code>COMMONS.md</code> is kept equal to the master by <code>bin/commons-sync</code>. No page yet.</span></div>
+      <div class="step"><span class="k">3</span><span class="n">audits</span><span class="d">Six read-only checks and <code>ruby audit/sweep</code> report on every repository the graph lists. No page yet.</span></div>
+      <div class="step"><span class="k">4</span><span class="n">maintenance runs</span><span class="d">Ruby versions, advisories, and gem updates applied across engaged and fleet repositories by tools in <code>bin/</code>, each run recorded under <code>graph/maintenance/</code>. No page yet.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pattern">
+  <div class="wrap">
+    <h2>§3</h2>
+    <p class="h2big">How this atlas differs from the others</p>
+    <ul>
+      <li>PRD-0004 defines an atlas as cited pages "on a subject the portfolio does not control". This subject is the portfolio's own. The fact discipline is the same; the source kinds reduce to in-house and observed (PRD-0004 0.7.0).</li>
+      <li>The version a fact was read at is a commit of clubstraylight.com, or the date a ticket was closed.</li>
+      <li>A page carries a section of conflicting directions: two in-house sources that say different things about one subject, each cited, with a proposed reading. A proposed reading is the page author's and is marked so. It becomes a fact when a ruling is recorded in a ticket.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="changes">
+  <div class="wrap">
+    <h2>§4</h2>
+    <p class="h2big">Change record</p>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>checked against</th><th>change</th></tr>
+      <tr><td>2026-12-03</td><td>clubstraylight.com <code>7b2d8e8</code></td><td>Atlas opened with the index and the onboarding page (CSL-0297).</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<footer><div class="wrap">Fleet management atlas · index · built by Straylight under PRD-0004. No script, no external asset.</div></footer>
+</body>
+</html>
