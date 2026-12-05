@@ -101,6 +101,14 @@
     </table></div>
     <p>From template run 6 the nine sessions are started and judged by one command, with one allowlist entry (<code>Bash(evals/cold-start *)</code>): three messages side by side, three runs each, a line per run, the tree check, and the count. <code>--judge</code> re-judges existing transcripts without starting sessions.</p>
 <pre><code>evals/cold-start DIR TAG [--files A,B,...] [--judge]</code></pre>
+    <div class="tbl"><table>
+      <tr><th>case</th><th>what to run</th><th>kind</th><th>source</th></tr>
+      <tr><td>an onboarded repository, from clubstraylight.com</td><td><code>evals/cold-start ~/src/sdc-dien-bien-phu sdc</code>. The required reads come from that repository's <code>CLAUDE.md</code>; no <code>--files</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">S1</td></tr>
+      <tr><td>clubstraylight.com itself</td><td><code>evals/cold-start . base --files AGENTS.md,COMMONS.md,knowledge.json</code>. Its <code>CLAUDE.md</code> says only "See AGENTS.md", so the list is given.</td><td><span class="kind fam">in-house</span></td><td class="src">S1; E1</td></tr>
+      <tr><td>from a session in the other repository</td><td><code>~/src/clubstraylight.com/evals/cold-start . sdc</code>. The allowlist entry is in clubstraylight.com's <code>settings.local.json</code> only, so the call prompts there; typed as <code>! …</code> it does not. Transcripts still go to clubstraylight.com's <code>evals/runs/</code>, beside the script.</td><td><span class="kind fam">in-house</span></td><td class="src">S1</td></tr>
+      <tr><td>before a run</td><td>A clean tree in <code>DIR</code>: the tree check after the runs reports any change, the user's included.</td><td><span class="kind fam">in-house</span></td><td class="src">S1</td></tr>
+      <tr><td>after the repository's agent has worked there</td><td>The sessions also load the memory directory keyed on <code>DIR</code>'s path (§4). Empty at onboarding; once the agent has written to it, the eval measures <code>CLAUDE.md</code> and that memory together.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · init</td></tr>
+    </table></div>
     <p>The tool calls and text of one transcript, in order:</p>
 <pre><code>jq -c 'select(.type=="assistant") | .message.content[]
   | select(.type=="tool_use" or .type=="text")' FILE</code></pre>
@@ -158,6 +166,7 @@
       <tr><th>fact</th><th>kind</th><th>source</th></tr>
       <tr><td>A run passes when every required file was read in full by Read <code>tool_use</code> events that come before the session's first answer and before any command that changes the repository. Order among the files does not count.</td><td><span class="kind fam">in-house</span></td><td class="src">E1 · Pass rule</td></tr>
       <tr><td>A progress line is not an answer. The first broad run opened with "Loading the startup files first, per the standing instruction." before any Read; the rule's first wording ("before the first assistant <code>text</code> block") would have failed it, and was changed.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · broad 1; E1</td></tr>
+      <tr><td>The script takes the answer to be the session's last <code>text</code> block: a <code>-p</code> session ends when it answers, so earlier text is progress. A required file counts when the Read calls before that block cover all of its lines; a Read without <code>limit</code> covers 2,000 lines from its <code>offset</code>. Changes are caught by the tree check after the runs, not per run.</td><td><span class="kind fam">in-house</span></td><td class="src">S1</td></tr>
     </table></div>
   </div>
 </section>
@@ -226,6 +235,7 @@
       <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>§7 gains the two template runs of the onboarding script, 18 runs with no memory behind them; §9's memory gap narrowed to this repository.</td></tr>
       <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>§7 gains template run 4, the first made and published entirely by the script: 9 of 9.</td></tr>
       <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>§2 gains <code>evals/cold-start</code>, the script that runs and judges the nine sessions; §7 gains template run 6, with <code>webgame/</code>: 9 of 9.</td></tr>
+      <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>§2 gains how to run the script against another repository and from a session there, the clean tree, and the memory that accrues; §6 gains how the script finds the answer; source S1.</td></tr>
     </table></div>
   </div>
 </section>
@@ -237,6 +247,7 @@
       <tr><th>mark</th><th>document</th><th>read</th></tr>
       <tr><td><strong>E1</strong></td><td><code>evals/cold-start.md</code> in clubstraylight.com: required reads, first messages, the run, the pass rule, the results table.</td><td>2026-12-04</td></tr>
       <tr><td><strong>T1</strong></td><td>Nine transcripts, <code>evals/runs/2026-12-04-{broad,narrow,task}-{1,2,3}.jsonl</code> in clubstraylight.com (gitignored, kept on the machine that ran them).</td><td>2026-12-04</td></tr>
+      <tr><td><strong>S1</strong></td><td><code>evals/cold-start</code> in clubstraylight.com: its usage comment and the code that judges a transcript.</td><td>2026-12-04</td></tr>
       <tr><td><strong>K1</strong></td><td>CSL-0219, <code>.development/active/CSL-0219-onboard-tool.md</code> in clubstraylight.com.</td><td>2026-12-04</td></tr>
       <tr><td><strong>K2</strong></td><td>CSL-0296, <code>.development/backlog/CSL-0296-measure-what-a-cold-session-knows.md</code> in clubstraylight.com.</td><td>2026-12-04</td></tr>
       <tr><td><strong>M1</strong></td><td>Straylight's memory index for clubstraylight.com and its entry load-everything-at-startup, under <code>~/.claude/projects/</code>. Outside any repository.</td><td>2026-12-04</td></tr>
