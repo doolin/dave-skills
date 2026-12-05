@@ -148,8 +148,11 @@ make the link, do not mark the entry.
   back as a decisions file for a tested apply command. Not for one
   question (ask it). → the lead writes the items; the command fills
   the page
-- **pause-session** (dave-skill) → before stepping away, write a resume
-  brief to `.development/next.md` with a paste-ready starter prompt.
+- **pause-session** (dave-skill) → before stepping away, record the
+  resume point on the thread the work advances. In a full-form
+  `.development` repo (dbb) the active ticket file is the thread:
+  update its `## Next` in place, and there is no `next.md`. In the
+  light form, write a `threads/` file plus the `next.md` index.
   → Sonnet
 - **self-host-development-light** (dave-skill) **[slash only]** → lightweight markdown
   project management in `.development/` (backlog, planning, todo,
