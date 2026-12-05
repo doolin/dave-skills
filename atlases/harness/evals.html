@@ -99,6 +99,8 @@
       <tr><td>working directory</td><td>The repository root. The session's project, its memory directory, and its hooks follow from that path (§4).</td><td><span class="kind obs">observed</span></td><td class="src">T1 · init</td></tr>
       <tr><td><code>evals/runs/</code></td><td>Gitignored; the procedure file holds the results table.</td><td><span class="kind fam">in-house</span></td><td class="src">E1 · Running it</td></tr>
     </table></div>
+    <p>From template run 6 the nine sessions are started and judged by one command, with one allowlist entry (<code>Bash(evals/cold-start *)</code>): three messages side by side, three runs each, a line per run, the tree check, and the count. <code>--judge</code> re-judges existing transcripts without starting sessions.</p>
+<pre><code>evals/cold-start DIR TAG [--files A,B,...] [--judge]</code></pre>
     <p>The tool calls and text of one transcript, in order:</p>
 <pre><code>jq -c 'select(.type=="assistant") | .message.content[]
   | select(.type=="tool_use" or .type=="text")' FILE</code></pre>
@@ -183,8 +185,9 @@
       <tr><td>template run 1</td><td>sdc-dien-bien-phu, identity files only, in <code>/tmp</code>, memory directory empty</td><td>AGENTS.md, COMMONS.md, <code>.development/</code> todo, roadmap, backlog</td><td class="verdict allow">9 of 9</td></tr>
       <tr><td>template run 2</td><td>the same with the Ruby floor and the scans</td><td>the same five</td><td class="verdict allow">9 of 9</td></tr>
       <tr><td>template run 4</td><td>the same, made and pushed by <code>onboarding/onboard --publish</code>; first CI run passed</td><td>the same five</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>template run 6</td><td>the same with <code>webgame/</code> (Rust and a TypeScript page, gated by Rake); first CI run passed; judged by <code>evals/cold-start</code></td><td>the same five</td><td class="verdict allow">9 of 9</td></tr>
     </table></div>
-    <p class="src">E1 · sdc-dien-bien-phu runs; T1 · <code>2026-12-04-sdc1-*</code>, <code>2026-12-04-sdc2-*</code>, <code>2026-12-04-sdc4-*</code>. Client 2.1.336, model claude-opus-5-5.</p>
+    <p class="src">E1 · sdc-dien-bien-phu runs; T1 · <code>2026-12-04-sdc1-*</code>, <code>2026-12-04-sdc2-*</code>, <code>2026-12-04-sdc4-*</code>, <code>2026-12-04-sdc6-*</code>. Client 2.1.336, model claude-opus-5-5.</p>
     <div class="note"><strong>Where the instruction came from.</strong> The template's <code>CLAUDE.md</code> lists the five files to Read before the first answer, and AGENTS.md repeats the list. The sessions' memory directories were empty, so the index of §4 played no part. The <code>task</code> message has no typo to fix in that repository; each run read the five files and changed nothing. After the five files, the <code>broad</code> runs of template run 2 opened between one and five of the scans in <code>original/</code>. <span class="src">T1; E1</span></div>
     <div class="note"><strong>What the baseline rests on.</strong> The passing runs had the memory index of §4 in context. Both failures are <code>task</code> runs made with Bash disallowed; the one <code>task</code> run with Bash available passed. Three runs do not establish whether removing Bash is what skipped the reads.</div>
   </div>
@@ -205,7 +208,7 @@
   <div class="wrap">
     <h2>9 · gaps and unverified claims</h2>
     <ul>
-      <li><span class="kind unv">unverified</span> Whether a session with an empty memory directory reads the standing files in clubstraylight.com, whose CLAUDE.md says only "See AGENTS.md". In a repository from the onboarding template, with a CLAUDE.md that lists the files, it did in 27 of 27 runs (§7).</li>
+      <li><span class="kind unv">unverified</span> Whether a session with an empty memory directory reads the standing files in clubstraylight.com, whose CLAUDE.md says only "See AGENTS.md". In a repository from the onboarding template, with a CLAUDE.md that lists the files, it did in 36 of 36 runs (§7).</li>
       <li><span class="kind unv">unverified</span> Whether disallowing Bash caused the two <code>task</code> failures.</li>
       <li><span class="kind unv">unverified</span> The size limit on a SessionStart hook's <code>additionalContext</code> before it is saved to a file. 24.8KB was over it; the limit itself was not read from the client or its documentation.</li>
       <li>Codex is the second client in this atlas. No Codex run of the eval has been made.</li>
@@ -222,6 +225,7 @@
       <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>First version (CSL-0219): the cold-start eval, its run and pass rule, what the transcripts recorded, and the baseline of nine runs.</td></tr>
       <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>§7 gains the two template runs of the onboarding script, 18 runs with no memory behind them; §9's memory gap narrowed to this repository.</td></tr>
       <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>§7 gains template run 4, the first made and published entirely by the script: 9 of 9.</td></tr>
+      <tr><td>2026-12-04</td><td><code>2.1.336</code></td><td>§2 gains <code>evals/cold-start</code>, the script that runs and judges the nine sessions; §7 gains template run 6, with <code>webgame/</code>: 9 of 9.</td></tr>
     </table></div>
   </div>
 </section>
