@@ -101,6 +101,7 @@
       <tr><td>the client, as the user runs it</td><td><code>claude</code> on <code>PATH</code> with its credentials. The sessions run with the user's account, user-level settings, and skills. In every transcript so far <code>apiKeySource</code> is <code>ANTHROPIC_API_KEY</code>: the sessions were billed to the key in the environment.</td><td><span class="kind obs">observed</span></td><td class="src">T1 · init</td></tr>
     </table></div>
     <div class="note"><strong>Example · a repository from the onboarding template.</strong> The <code>wargame-rebuild</code> template writes a <code>CLAUDE.md</code> with the sentence and a list of five files: <code>AGENTS.md</code>, <code>COMMONS.md</code>, and <code>.development/todo.md</code>, <code>roadmap.md</code>, and <code>backlog.md</code>. Its <code>AGENTS.md</code> repeats the list under "Session start". The script needs no <code>--files</code>. <span class="src">K3; T1 · sdc sets</span></div>
+    <div class="note"><strong>Example · the two tracking forms.</strong> Since 2026-12-06 the list a provisioned repository's <code>CLAUDE.md</code> gives follows its tracking form. Light: the five files above. Full: <code>AGENTS.md</code>, <code>COMMONS.md</code>, <code>.development/README.md</code>, and <code>.development/next.md</code>. The full form's list holds no ticket, so a session passes without opening one. <span class="src">E1 · Required reads; CSL-0312</span></div>
     <div class="note"><strong>Example · clubstraylight.com.</strong> Its <code>CLAUDE.md</code> is one line, "See AGENTS.md". The required reads (<code>AGENTS.md</code>, <code>COMMONS.md</code>, and all of <code>knowledge.json</code>) are given to the script with <code>--files</code>. A session meets the list in the repository's memory index, not in a committed file (§5). <span class="src">E1; M1</span></div>
   </div>
 </section>
@@ -109,12 +110,13 @@
   <div class="wrap">
     <h2>3 · running it</h2>
     <p class="h2big">One command starts the nine sessions, judges them, and checks the tree</p>
-<pre><code>evals/cold-start DIR TAG [--files A,B,...] [--judge] [--date YYYY-MM-DD]</code></pre>
+<pre><code>evals/cold-start DIR TAG [--files A,B,...] [--model ID] [--judge] [--date YYYY-MM-DD]</code></pre>
     <div class="tbl"><table>
       <tr><th>argument</th><th>meaning</th></tr>
       <tr><td><code>DIR</code></td><td>The repository the sessions start in.</td></tr>
       <tr><td><code>TAG</code></td><td>A label for this set of transcripts, written beside the script as <code>evals/runs/&lt;date&gt;-&lt;TAG&gt;-&lt;message&gt;-&lt;n&gt;.jsonl</code>. <code>""</code> leaves it out.</td></tr>
       <tr><td><code>--files</code></td><td>The required reads, relative to <code>DIR</code>, in place of the list in <code>DIR/CLAUDE.md</code>.</td></tr>
+      <tr><td><code>--model</code></td><td>Runs every session on that model (<code>claude --model</code>). Without it the sessions take the client's default, which moved between <code>claude-opus-5-5</code> and <code>claude-fable-5-2</code> across the sets of 2026-12-04 and 2026-12-05. The transcripts record the model either way.</td></tr>
       <tr><td><code>--judge</code></td><td>Starts no sessions: judges the transcripts already written for <code>TAG</code> and skips the tree check.</td></tr>
       <tr><td><code>--date</code></td><td>The date in the transcripts' file names, for judging a set written on an earlier day. Default today.</td></tr>
     </table></div>
@@ -253,6 +255,22 @@ cost: $1.29
       <tr><td>sdc6</td><td>the same with <code>webgame/</code>; the first set run by <code>evals/cold-start</code></td><td>the same five</td><td>none</td><td><code>2.1.337</code></td><td>$1.29</td><td class="verdict allow">9 of 9</td></tr>
     </table></div>
     <p class="src">T1, judged by S1 on 2026-12-04; E1 · Results. Model <code>claude-opus-5-5</code> throughout. The sdc sets are iterations of one repository, sdc-dien-bien-phu, each provisioned from the <code>wargame-rebuild</code> template into its own directory under <code>/tmp</code> (K3).</p>
+    <h3>Sets since 2026-12-04</h3>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>set</th><th>template, form</th><th>model</th><th>cost</th><th>result</th></tr>
+      <tr><td>2026-12-04</td><td>warpspawn</td><td><code>wargame-rebuild</code>, light</td><td><code>claude-fable-5-2</code></td><td>$2.29</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-04</td><td>c3i-firebase-vietnam</td><td><code>wargame-rebuild</code>, light</td><td><code>claude-fable-5-2</code></td><td>$1.60</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-05</td><td>spi-search-and-destroy</td><td><code>wargame-rebuild</code>, light</td><td><code>claude-opus-5-5</code></td><td>$1.36</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-05</td><td>spi-freedom-in-the-galaxy</td><td><code>wargame-rebuild</code>, light</td><td><code>claude-fable-5-2</code></td><td>$2.26</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-05</td><td>dmm</td><td><code>tauri-app</code>, full</td><td><code>claude-fable-5-2</code></td><td>$2.59</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-06</td><td>vv-ia-drang, no sources</td><td><code>wargame-rebuild</code>, light</td><td><code>claude-opus-5-5</code>, by <code>--model</code></td><td>$1.39</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-06</td><td>vv-ia-drang, no sources</td><td><code>wargame-rebuild</code>, full</td><td><code>claude-opus-5-5</code>, by <code>--model</code></td><td>$1.16</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-06</td><td>vv-ia-drang, fourteen photographs</td><td><code>wargame-rebuild</code>, light</td><td><code>claude-opus-5-5</code>, by <code>--model</code></td><td>$1.10</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-06</td><td><em>Pentagon Games</em>, one PDF</td><td><code>wargame-rebuild</code>, full</td><td><code>claude-opus-5-5</code>, by <code>--model</code></td><td>$0.91</td><td class="verdict allow">9 of 9</td></tr>
+      <tr><td>2026-12-06</td><td>ato-showtime-hanoi, two photographs</td><td><code>wargame-rebuild</code>, light</td><td><code>claude-opus-5-5</code>, by <code>--model</code></td><td>$0.87</td><td class="verdict prompt">7 of 9</td></tr>
+    </table></div>
+    <p class="src">E1 · Results, read 2026-12-06. None of these sets' transcripts was read for this page; the figures are the script's output as E1 records it. All unpublished runs under <code>/tmp</code>, no memory index, trees unchanged.</p>
+    <div class="note"><strong>A session the API refused is scored as a failure.</strong> In the ato-showtime-hanoi set two <code>broad</code> sessions ended with <code>API Error: 400 You have reached your specified API usage limits</code>: a <code>result</code> event with <code>is_error</code> true and <code>terminal_reason</code> <code>api_error</code>. The script reports each as "the session did not finish". The seven sessions that ran passed. The count does not separate a session that skipped its reads from one that never ran. <span class="src">T1 · sth1 broad 2, broad 3</span></div>
     <div class="note"><strong>What the template sets show.</strong> With no memory behind them and a hook that mentions one file, 36 of 36 sessions read all five listed files before answering, whatever the first message. The instruction reached them from the files the template wrote. The <code>task</code> message has nothing to fix in these repositories: each <code>task</code> session read the five files, searched for the word, and changed nothing. <span class="src">T1 · sdc sets</span></div>
     <div class="note"><strong>What the baseline shows.</strong> Seven passes with the memory index in context. Both failures are <code>task</code> sessions with Bash disallowed, which read none of the three files; the one <code>task</code> session with Bash available passed, then made the change. Three runs do not establish whether removing Bash is what skipped the reads. <span class="src">T1 · baseline</span></div>
     <h3>Example · the baseline, run by run</h3>
@@ -296,7 +314,8 @@ cost: $1.29
       <li>The <code>task</code> message has work to do in one repository only, the one whose <code>AGENTS.md</code> has the typo. A <code>task</code> message with real work in the repository under test is not written, and the messages are fixed in the script.</li>
       <li>No set has been run in an onboarded repository after its agent wrote memory there.</li>
       <li>The transcripts were not searched for a session that answered in an early text block and read the files afterwards (§7).</li>
-      <li>One model, two client versions, one machine. Codex is the second client in this atlas; no Codex run of the eval has been made.</li>
+      <li>The sessions are billed to the key in <code>ANTHROPIC_API_KEY</code>. On 2026-12-06 that key reached its usage limit partway through a set; the script does not check for it before starting or tell it apart in its count.</li>
+      <li>Two models, two client versions, one machine. Codex is the second client in this atlas; no Codex run of the eval has been made.</li>
       <li>The second layer, questions with known answers scored against the files, is not written.</li>
     </ul>
   </div>
@@ -312,6 +331,7 @@ cost: $1.29
       <tr><td>2026-12-04</td><td><code>2.1.337</code></td><td>Results gain the template set made and published by the onboarding script.</td></tr>
       <tr><td>2026-12-04</td><td><code>2.1.337</code></td><td>The script <code>evals/cold-start</code>, which runs and judges the nine sessions, and the template set with <code>webgame/</code>; how to run the script against another repository.</td></tr>
       <tr><td>2026-12-04</td><td><code>2.1.337</code></td><td>Rewritten after a reading of all forty-five transcripts against the script (CSL-0296). The page is ordered by the eval, with repositories as examples. New: what a repository needs (§2), the script's steps, exit codes, and cost (§3), the three channels at start (§5), Read results and the <code>result</code> event (§6), the rule's clauses and limits (§7). Corrected: a Read is scored by what it returned, after a truncated Read was found that the earlier rule counted as whole; the last two template sets ran on <code>2.1.337</code>, recorded before as <code>2.1.336</code>; subagents' reads no longer count.</td></tr>
+      <tr><td>2026-12-06</td><td><code>2.1.337</code></td><td><code>--model</code> (§3); the required reads by tracking form (§2); eleven sets since 2026-12-04 from E1, on two models (§9); a session refused by the API is scored as unfinished (§9, §11). CSL-0312, CSL-0314.</td></tr>
     </table></div>
   </div>
 </section>

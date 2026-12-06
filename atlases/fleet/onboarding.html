@@ -166,7 +166,9 @@
     <div class="tbl"><table>
       <tr><th>fact</th><th>kind</th><th>source</th></tr>
       <tr><td>The light form of <code>.development/</code> is one file per concern with "no ticket numbers". The full form is one directory per concern, and ticket ids are minted when a concern grows into its directory.</td><td><span class="kind fam">in-house</span></td><td class="src">S2 · opening; Growing a concern</td></tr>
-      <tr><td>The skill provisions the light form only.</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · step 5</td></tr>
+      <tr><td>The skill at <code>7b2d8e8</code> provisioned the light form only. Since 2026-12-06 the form is a required key, <code>tracking: light</code> or <code>tracking: full</code>, in a run's values file. Both forms' <code>.development/</code> trees and <code>CLAUDE.md</code> are kept once, under <code>onboarding/tracking/</code>, and copied over the template. <code>wargame-rebuild</code> takes either form; <code>tauri-app</code> takes the full form only.</td><td><span class="kind fam">in-house</span></td><td class="src">S1 · step 5; CSL-0312</td></tr>
+      <tr><td>Two project types exist as templates under <code>onboarding/templates/</code>: <code>wargame-rebuild</code> (Ruby scripting, a Rust and TypeScript web game) and <code>tauri-app</code> (a Rust workspace, a TypeScript interface, Ruby tooling, CI on a self-hosted runner). A type fixes the toolchain floor, the gate, the CI workflow, and the forms it takes.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0219; CSL-0294; CSL-0312</td></tr>
+      <tr><td>A repository from <code>wargame-rebuild</code> may Read six existing game repositories without a prompt and is denied Edit of them: silver-bayonet, sgp-linebacker-2, vs-nguyen-hue, sdc-dien-bien-phu, ttmi-first-indochina-war, sabotage-1943. The rules are in the template's <code>.claude/settings.json</code>, and its AGENTS.md lists them.</td><td><span class="kind fam">in-house</span></td><td class="src">CSL-0314</td></tr>
       <tr><td>One repository arrived in the full form: aiml, provisioned from dbb with a build, a gate, CI, and <code>AIML-NNNN</code> tickets. It kept that form, and "every commit since is product work".</td><td><span class="kind obs">observed</span></td><td class="src">CSL-0285 · Why, Notes; CSL-0294 · Why</td></tr>
       <tr><td>ttmi-first-indochina-war was onboarded in the light form with no toolchain. It had six commits of code before its Ruby pin and Gemfile. About 50 of its next 115 commits were retrofit: a RuboCop todo generated and drained, a move into a gem layout, coverage raised to 100/100, two resets. It has no CI.</td><td><span class="kind obs">observed</span></td><td class="src">CSL-0294 · Why</td></tr>
       <tr><td>vietnam-map-index still carries <code>.rubocop_todo.yml</code> and has no Ruby pin and no CI.</td><td><span class="kind obs">observed</span></td><td class="src">CSL-0294 · Why</td></tr>
@@ -232,6 +234,11 @@
       <tr><td>2026-12-04</td><td>Iterations run in <code>/tmp</code> from a checked copy of the supplied sources; each iteration's GitHub repository is deleted before the next.</td><td class="src">CSL-0219 · Rulings</td></tr>
       <tr><td>2026-12-04</td><td>The repository is created by a script, not by commands typed one at a time.</td><td class="src">CSL-0219 · Rulings</td></tr>
       <tr><td>2026-12-04</td><td>Sorting and describing the scans is not part of onboarding.</td><td class="src">CSL-0300 · Rulings</td></tr>
+      <tr><td>2026-12-06</td><td>A game's sources go into the consim library before its onboarding; when they are supplied elsewhere, the onboarding's preparation moves them.</td><td class="src">CSL-0311 · Rulings</td></tr>
+      <tr><td>2026-12-06</td><td>A wargame onboarding offers either the light or the full tracking form. The form is a required key in the values file.</td><td class="src">CSL-0312 · Rulings</td></tr>
+      <tr><td>2026-12-06</td><td>A <code>wargame-rebuild</code> onboarding runs on an Opus-class model; every other onboarding runs on a Fable-class model for now.</td><td class="src">CSL-0312 · Rulings</td></tr>
+      <tr><td>2026-12-06</td><td>A change to onboarding is tested before it is committed.</td><td class="src">CSL-0312 · Rulings</td></tr>
+      <tr><td>2026-12-06</td><td>A new wargame repository gets read access to a selection of existing game implementations, read only.</td><td class="src">CSL-0314 · Rulings</td></tr>
     </table></div>
     <div class="tbl"><table>
       <tr><th>standing rule that bears on onboarding</th><th>source</th></tr>
@@ -325,7 +332,9 @@
       <li>The onboarding script (CSL-0219, 2026-12-04) provisions a new repository only. A repository that arrives with history, such as starmap or consim, has no script path yet.</li>
       <li>The hooks have no sync tool. Which onboarded repositories carry an older copy was not checked for this page.</li>
       <li><code>Audit::PushPolicy</code> read aiml's sentence "Push belongs to the person you work with" as permission to push (CSL-0285 · Notes). CSL-0289 did not cover it; CSL-0294's tenth criterion asks for it to be fixed or ticketed.</li>
-      <li>"The type of project" has no list of types and no definition of what a type fixes (§5, §8 row 6).</li>
+      <li>The model rule of 2026-12-06 is prose in the skill. The script records what <code>--by</code> is given and checks nothing.</li>
+      <li>What supports Opus-class for a wargame onboarding: one published light-form run (vv-ia-drang, CSL-0311) and cold-start sets that measure the provisioned repository, not the onboarding session. The full form of <code>wargame-rebuild</code> has passed its gate and the eval in <code>/tmp</code>; it has not been published, so its first push, its CI run, and <code>commons-sync</code> reading <code>&lt;PREFIX&gt;-0002</code> are untested.</li>
+      <li>The full form's required reads are four files and no ticket (harness atlas, evals §2).</li>
       <li>What Herb provides for templates that are not HTML was not read. This page records it as a candidate only.</li>
       <li>The tickets for highlight-extractor (CSL-0068) and linksaver (CSL-0069) were read by title and by the decisions log, not in full. hcmt's provisioning has no ticket cited here.</li>
       <li>The figures for ttmi-first-indochina-war and vietnam-map-index in §5 are CSL-0294's, read there from each repository's reflog. They were not recounted.</li>
@@ -353,7 +362,10 @@
       <tr><td>CSL-0118</td><td>Onboard measurable</td><td>done 2026-09-26</td></tr>
       <tr><td>CSL-0215</td><td>Check a repository before a commons write</td><td>done</td></tr>
       <tr><td>CSL-0218</td><td>Onboard vietnam-map-index</td><td>done 2026-11-08</td></tr>
-      <tr><td>CSL-0219</td><td>A tool that onboards a repository</td><td>active from 2026-12-04: template, script, and cold-start eval built</td></tr>
+      <tr><td>CSL-0219</td><td>A tool that onboards a repository</td><td>done: template, script, and cold-start eval built</td></tr>
+      <tr><td>CSL-0300, CSL-0306 to CSL-0309, CSL-0311</td><td>Onboard sdc-dien-bien-phu, warpspawn, c3i-firebase-vietnam, spi-search-and-destroy, spi-freedom-in-the-galaxy, vv-ia-drang, each by the script from <code>wargame-rebuild</code></td><td>done 2026-12-04 to 2026-12-06</td></tr>
+      <tr><td>CSL-0312</td><td>The tracking form chosen per run</td><td>done 2026-12-06</td></tr>
+      <tr><td>CSL-0314</td><td>Both forms tested; read grants for reference games; a render check in the gate</td><td>active 2026-12-06</td></tr>
       <tr><td>CSL-0285</td><td>Onboard aiml</td><td>done 2026-11-21</td></tr>
       <tr><td>CSL-0288</td><td>Onboard ttmi-first-indochina-war</td><td>done 2026-11-27</td></tr>
       <tr><td>CSL-0289</td><td>Title a first commons mirror for what it is</td><td>done 2026-11-27</td></tr>
@@ -375,6 +387,7 @@
       <tr><td>2026-12-03</td><td>clubstraylight.com <code>7b2d8e8</code></td><td>Page written (CSL-0297).</td></tr>
       <tr><td>2026-12-03</td><td>clubstraylight.com <code>8edb5c0</code></td><td>§8 rows 1 and 3 to 9 ruled; the eight rulings added to §7. The <code>CAPTURE.md</code> stub corrected in the scaffold skill.</td></tr>
       <tr><td>2026-12-04</td><td>clubstraylight.com <code>e226689</code> and later</td><td>The six rulings of 2026-12-04 added to §7; §8 row 1 marked superseded; §9 records the script as built; §11 and §12 updated (CSL-0219).</td></tr>
+      <tr><td>2026-12-06</td><td>clubstraylight.com after CSL-0312, during CSL-0314</td><td>§5: the tracking form as a values key, the two templates, the read grants. §7: five rulings of 2026-12-06. §11: the type gap removed; the model rule and the untested full-form publish added. §12: CSL-0219 and later tickets. Sections 2 to 4 still describe the skill at <code>7b2d8e8</code>, before the script.</td></tr>
     </table></div>
   </div>
 </section>
