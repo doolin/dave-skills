@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>private site — Deployment atlas</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../atlas.css">
+</head>
+<body>
+<header class="chrome">
+<nav class="site" aria-label="Straylight">
+<a class="home" href="../../index.html">Straylight</a>
+<a href="../../kb/index.html">knowledge base</a>
+<a href="../../audits/index.html">audits</a>
+<a href="../../atlases/index.html" aria-current="true">atlases</a>
+<a href="../../presentations/index.html">presentations</a>
+<a href="../../quizzes/index.html">quizzes</a>
+<a href="../../search">search</a>
+</nav>
+<nav aria-label="Atlases">
+<a class="home" href="../index.html">atlases</a>
+<span class="group">
+<a href="../harness/claude-code-permissions.html">harness</a>
+<a href="../macos-apps/index.html">macos-apps</a>
+<a href="../aws/index.html">aws</a>
+<a href="../cicd/index.html">cicd</a>
+<a href="../fleet/index.html">fleet</a>
+<a href="../deployment/index.html" aria-current="true">deployment</a>
+</span>
+</nav>
+<nav class="pages" aria-label="deployment atlas">
+<a href="index.html">index</a>
+<span aria-current="page">private site</span>
+<a href="s3-encryption.html">S3 encryption</a>
+</nav>
+</header>
+
+<header>
+  <div class="wrap">
+    <p class="kicker"><a href="../index.html">Atlases</a> · <a href="index.html">Deployment</a> · private site</p>
+    <h1>A private static site on S3 behind CloudFront</h1>
+    <p class="lede">The <em>Freedom in the Galaxy</em> rebuild is under a 1979 copyright and is shown to two people. Its site is a private S3 bucket that one CloudFront distribution reads through origin access control, with a shared password checked by a CloudFront Function before any request reaches the cache or the bucket, and a response headers policy that marks every response as not to be indexed. This page states what each of those mechanisms does and what form-terra's commit <code>8135527</code> declares for each. The stack is planned and not applied.</p>
+    <div class="observed">
+      <dl>
+        <dt>subject</dt><dd>The stack in form-terra's <code>freedom-in-the-galaxy.tf</code>: bucket, bucket policy, origin access control, CloudFront Function, response headers policy, distribution, certificate and DNS records; and the rebuild's upload task.</dd>
+        <dt>version observed</dt><dd>form-terra at <code>8135527</code> (2026-12-07), <code>hashicorp/aws</code> <code>6.30.0</code> by its lock file. spi-freedom-in-the-galaxy at <code>d0e3a81</code>, the cited files unmodified in its working tree. AWS documentation as served 2026-12-07.</dd>
+        <dt>sources</dt><dd><a href="#sources">A1</a> to <a href="#sources">A10</a> CloudFront, <a href="#sources">S1</a>, <a href="#sources">S2</a> S3, <a href="#sources">T1</a> to <a href="#sources">T4</a> form-terra, <a href="#sources">R1</a> to <a href="#sources">R3</a> the rebuild, <a href="#sources">O1</a>.</dd>
+        <dt>change record</dt><dd><a href="#changes">§13</a>.</dd>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <ol>
+      <li><a href="#why">Why a new stack</a></li>
+      <li><a href="#bucket">The bucket</a></li>
+      <li><a href="#oac">Origin access control</a></li>
+      <li><a href="#function">The password and the folder index</a></li>
+      <li><a href="#distribution">The distribution and its cache</a></li>
+      <li><a href="#headers">Response headers</a></li>
+      <li><a href="#dns">Certificate and DNS</a></li>
+      <li><a href="#upload">Uploading the site</a></li>
+      <li><a href="#consequences">What follows from the design</a></li>
+      <li><a href="#conflicts">Where the ticket and the code differ</a></li>
+      <li><a href="#relations">Relationships</a></li>
+      <li><a href="#gaps">Gaps and unverified claims</a></li>
+      <li><a href="#changes">Change record</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </div>
+</nav>
+
+<section id="why">
+  <div class="wrap">
+    <h2>§1</h2>
+    <p class="h2big">Why a new stack</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>The rebuild may be deployed "to the project's own AWS stack, behind a password, for the owner and people who own a copy. There is no public address, nothing is listed or indexed, and no file from <code>original/</code> is uploaded."</td><td><span class="kind fam">in-house</span></td><td class="src">R1 · Decision 1</td></tr>
+      <tr><td>Existing places were weighed first. The CI evidence bucket "is for CI/CD output only"; a path on one of the three public sites "would put the password on a public site's distribution, and those buckets are public-read" until their own tickets land. A new bucket was chosen.</td><td><span class="kind fam">in-house</span></td><td class="src">R1 · Decision 2; T3 · Why</td></tr>
+      <tr><td>"S3's own website hosting is not used, because it needs a public bucket."</td><td><span class="kind fam">in-house</span></td><td class="src">R1 · Decision 2</td></tr>
+      <tr><td>AWS's comparison of the two S3 endpoints. Access control: REST API endpoint "Supports both public and private content"; website endpoint "Supports only publicly readable content". SSL: REST "Supports SSL connections"; website "Does not support SSL connections". A GET at the root: REST "Returns a list of the object keys in the bucket"; website "Returns the index document that is specified in the website configuration".</td><td><span class="kind doc">documented</span></td><td class="src">S1 · Key differences</td></tr>
+      <tr><td>So a private bucket is read through the REST endpoint, and the REST endpoint serves no index document for a folder. The function of §4 supplies that.</td><td><span class="kind doc">documented</span></td><td class="src">S1; T1 · function comment</td></tr>
+      <tr><td>"On 2026-12-06 the inventory had no origin access control and no CloudFront Function yet", so this stack is form-terra's first of each. FT-0092 offers it as the pattern for moving the public sites behind origin access control.</td><td><span class="kind fam">in-house</span></td><td class="src">R1 · Decision 4; T3 · Notes</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="bucket">
+  <div class="wrap">
+    <h2>§2</h2>
+    <p class="h2big">The bucket</p>
+    <p class="sub">Seven resources. The bucket is in us-west-1, the default provider's region; its name has no dots.</p>
+    <div class="tbl"><table>
+      <tr><th>resource</th><th>what it declares</th><th>kind</th><th>source</th></tr>
+      <tr><td><code>aws_s3_bucket</code></td><td>The bucket. Two prefixes are planned: <code>site/</code>, the pages, which CloudFront reads; <code>games/</code>, reserved for a later Lambda referee's game records, which "CloudFront must never be granted".</td><td><span class="kind fam">in-house</span></td><td class="src">T1 · header</td></tr>
+      <tr><td><code>…_public_access_block</code></td><td>All four settings true: <code>block_public_acls</code>, <code>block_public_policy</code>, <code>ignore_public_acls</code>, <code>restrict_public_buckets</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>…_ownership_controls</code></td><td><code>object_ownership = "BucketOwnerEnforced"</code>: ACLs disabled, the bucket owner owns every object.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>…_server_side_encryption_configuration</code></td><td>Default encryption <code>AES256</code> (SSE-S3) and <code>blocked_encryption_types = ["SSE-C"]</code>. What both mean, and the ruling the second waits on, are on the <a href="s3-encryption.html">S3 encryption</a> page.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>…_versioning</code></td><td><code>status = "Enabled"</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>…_lifecycle_configuration</code></td><td>One rule on the prefix <code>site/</code>: noncurrent versions expire after 30 days; incomplete multipart uploads abort after 7. It depends on the versioning resource.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>…_policy</code></td><td>Two statements (below). It depends on the public access block, to avoid "racing the block on create".</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+    </table></div>
+    <div class="tbl"><table>
+      <tr><th>statement</th><th>effect</th><th>principal</th><th>action and resource</th><th>condition</th></tr>
+      <tr><td><code>EnforceSSL</code></td><td>Deny</td><td><code>*</code></td><td><code>s3:*</code> on the bucket and every object</td><td><code>aws:SecureTransport</code> is <code>false</code></td></tr>
+      <tr><td><code>AllowCloudFrontReadSite</code></td><td>Allow</td><td>the service <code>cloudfront.amazonaws.com</code></td><td><code>s3:GetObject</code> on <code>site/*</code></td><td><code>AWS:SourceArn</code> equals this distribution's ARN</td></tr>
+    </table></div>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>The policy grants nothing else. The person who uploads does so through their own IAM identity; the stack grants no CI role.</td><td><span class="kind fam">in-house</span></td><td class="src">T1 · header; T3</td></tr>
+      <tr><td>The policy cites the distribution's ARN, and the distribution refers only to the bucket and the origin access control, "never the policy, so there is no cycle".</td><td><span class="kind fam">in-house</span></td><td class="src">T1 · header</td></tr>
+      <tr><td>On dots in a bucket's name: "If you include periods in a bucket's name, you can't use virtual-host-style addressing over HTTPS, unless you perform your own certificate validation. The security certificates used for virtual hosting of buckets don't work for buckets with periods in their names." form-terra's rule since 2026-12-06 is that a new bucket's name has none.</td><td><span class="kind doc">documented</span> <span class="kind fam">in-house</span></td><td class="src">S2 · Best practices; T3 · Known traps</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="oac">
+  <div class="wrap">
+    <h2>§3</h2>
+    <p class="h2big">Origin access control</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>"CloudFront provides two ways to send authenticated requests to an Amazon S3 origin: <em>origin access control</em> (OAC) and <em>origin access identity</em> (OAI)." AWS recommends OAC "because it supports the following features": all S3 buckets in all Regions, including opt-in Regions launched after December 2022; SSE-KMS; and dynamic requests (<code>PUT</code> and <code>DELETE</code>). "OAI doesn't support these features or it requires extra workarounds in those scenarios."</td><td><span class="kind doc">documented</span></td><td class="src">A1 · introduction</td></tr>
+      <tr><td>The origin "must be a regular S3 bucket, not a bucket configured as a website endpoint". A website endpoint is a custom origin: "That means you can't use OAC (or OAI)."</td><td><span class="kind doc">documented</span></td><td class="src">A1 · Prerequisites; Notes</td></tr>
+      <tr><td>The bucket policy AWS gives for a read-only origin has the principal <code>"Service": "cloudfront.amazonaws.com"</code>, the action <code>s3:GetObject</code>, and a condition on <code>AWS:SourceArn</code> equal to the distribution's ARN: "Use a <code>Condition</code> element in the policy to allow CloudFront to access the bucket only when the request is on behalf of the CloudFront distribution that contains the S3 origin." The stack's second statement has that form, with the resource narrowed from the whole bucket to <code>site/*</code>.</td><td><span class="kind doc">documented</span> <span class="kind fam">in-house</span></td><td class="src">A1 · Grant CloudFront permission; T1</td></tr>
+      <tr><td>Three signing behaviours. <code>always</code>: "CloudFront always signs all requests that it sends to the S3 bucket origin", the recommended setting. <code>never</code>: no request is signed, and "the S3 bucket origin must be publicly accessible". <code>no-override</code>: CloudFront signs "only when the corresponding viewer request does not include an <code>Authorization</code> header".</td><td><span class="kind doc">documented</span></td><td class="src">A1 · Advanced settings</td></tr>
+      <tr><td>The stack declares <code>origin_access_control_origin_type = "s3"</code>, <code>signing_behavior = "always"</code>, <code>signing_protocol = "sigv4"</code>, and on the origin <code>origin_path = "/site"</code> with the bucket's regional domain name.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td>When objects are under SSE-KMS, "you must make sure that the CloudFront distribution has permission to use the AWS KMS key", by a statement in the key's policy. This bucket's objects are under SSE-S3, which has no key policy.</td><td><span class="kind doc">documented</span> <span class="kind fam">in-house</span></td><td class="src">A1 · SSE-KMS; T1</td></tr>
+    </table></div>
+    <div class="note"><strong>Why <code>always</code> here.</strong> Every admitted request to this site carries an <code>Authorization</code> header, the Basic credential of §4. Under <code>no-override</code> those are the requests CloudFront would leave unsigned. This is the page's reading of A1's definitions; no request was sent to test it.</div>
+  </div>
+</section>
+
+<section id="function">
+  <div class="wrap">
+    <h2>§4</h2>
+    <p class="h2big">The password and the folder index</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>"With CloudFront Functions, you can write lightweight functions in JavaScript for high-scale, latency-sensitive CDN customizations." CloudFront "intercepts requests and responses at CloudFront edge locations and passes them to your function". A function runs "When CloudFront receives a request from a viewer (viewer request)" or "Before CloudFront returns the response to the viewer (viewer response)".</td><td><span class="kind doc">documented</span></td><td class="src">A2 · introduction</td></tr>
+      <tr><td>The 2.0 runtime "is compliant with ECMAScript (ES) version 5.1 and also supports some features of ES versions 6 through 12". Its crypto module: "<code>crypto.createHash(algorithm)</code>: Creates and returns a hash object that you can use to generate hash digests using the given algorithm: <code>md5</code>, <code>sha1</code>, or <code>sha256</code>." "<code>hash.digest([encoding])</code> … The encoding can be <code>hex</code>, <code>base64</code>, or <code>base64url</code>." <code>String.prototype.endsWith()</code> and <code>lastIndexOf()</code> are in its lists of supported methods.</td><td><span class="kind doc">documented</span></td><td class="src">A3 · introduction; Crypto; String</td></tr>
+      <tr><td>Header names "are converted to lowercase in the event object, and header names must be lowercase when they're added by your function code"; a header's value is an object, <code>{value: '…'}</code>. A function that changes <code>request.uri</code> "changes the object that the viewer is requesting" and "<em>doesn't</em> change the cache behavior for the request or the origin". In a response the function generates, <code>statusDescription</code> "is optional".</td><td><span class="kind doc">documented</span></td><td class="src">A4 · Request object; Response object; headers</td></tr>
+      <tr><td>The stack's function: runtime <code>cloudfront-js-2.0</code>, <code>publish = true</code>, associated with the default cache behaviour at the event <code>viewer-request</code>. The stored hash is interpolated into the code from the variable <code>fitg_site_auth_sha256</code>, lower-cased.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+    </table></div>
+    <p class="sub">The function, as <code>freedom-in-the-galaxy.tf</code> has it at <code>8135527</code>, with the interpolated hash shown as <code>EXPECTED</code>'s placeholder:</p>
+<pre><code>var crypto = require('crypto');
+
+var EXPECTED = '&lt;64 hex characters&gt;';
+
+function unauthorized() {
+  return {
+    statusCode: 401,
+    statusDescription: 'Unauthorized',
+    headers: {
+      'www-authenticate': { value: 'Basic realm="fitg"' },
+      'cache-control': { value: 'no-store' }
+    }
+  };
+}
+
+function sameDigest(a, b) {
+  if (a.length !== b.length) {
+    return false;
+  }
+  var diff = 0;
+  for (var i = 0; i &lt; a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function handler(event) {
+  var request = event.request;
+  var auth = request.headers.authorization;
+  var given = auth
+    ? crypto.createHash('sha256').update(auth.value).digest('hex')
+    : '';
+
+  if (!sameDigest(given, EXPECTED)) {
+    return unauthorized();
+  }
+
+  var uri = request.uri;
+  if (uri.endsWith('/')) {
+    request.uri = uri + 'index.html';
+  } else if (uri.lastIndexOf('.') &lt; uri.lastIndexOf('/')) {
+    return {
+      statusCode: 301,
+      statusDescription: 'Moved Permanently',
+      headers: { location: { value: uri + '/' } }
+    };
+  }
+  return request;
+}</code></pre>
+    <div class="tbl"><table>
+      <tr><th>what the function does</th><th>kind</th><th>source</th></tr>
+      <tr><td>It hashes the whole <code>Authorization</code> header value, the word <code>Basic</code>, one space and the base64 of <code>user:password</code>, and compares the 64 hex characters with the stored 64 over their full length, with no early exit. A request with no header hashes to the empty string and fails on length.</td><td><span class="kind fam">in-house</span></td><td class="src">T1; T3 · Notes</td></tr>
+      <tr><td>No match returns 401 with <code>WWW-Authenticate: Basic realm="fitg"</code> and <code>Cache-Control: no-store</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td>A path ending in <code>/</code> gets <code>index.html</code> appended, because "the S3 REST origin does not serve a directory's index".</td><td><span class="kind fam">in-house</span></td><td class="src">T1 · function comment</td></tr>
+      <tr><td>A path whose last segment has no dot (<code>/rules</code>) is taken for a folder and redirected with 301 to the same path with a trailing slash, so the page's relative links resolve against the folder. The query string is dropped on that redirect.</td><td><span class="kind fam">in-house</span></td><td class="src">T1 · function comment</td></tr>
+      <tr><td>The variable is <code>sensitive</code>, has no default, and is validated as 64 hex characters. It is set from <code>TF_VAR_fitg_site_auth_sha256</code> in the environment of whoever applies. "The hash ends up in the function's code and so in the encrypted state; the password does not." Neither is committed.</td><td><span class="kind fam">in-house</span></td><td class="src">T2 · variables.tf</td></tr>
+      <tr><td>The command that makes the hash, recorded in <code>variables.tf</code> and the ticket: read the password without echo, then <code>printf 'Basic %s' "$(printf 'user:%s' "$PW" | openssl base64 -A)" | shasum -a 256</code>. Its result was checked against Ruby's <code>Digest::SHA256</code> over the same string for a dummy credential.</td><td><span class="kind fam">in-house</span></td><td class="src">T2; T3 · Notes</td></tr>
+      <tr><td>The ticket's own limits on the scheme: "HTTP Basic over TLS, one shared password. Stronger options if it is ever wanted: CloudFront signed cookies issued by a small login function, or AWS WAF in front (a monthly cost). Not needed for two people." Keep the user name and password ASCII: some browsers encode other characters differently.</td><td><span class="kind fam">in-house</span></td><td class="src">T3 · Notes</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="distribution">
+  <div class="wrap">
+    <h2>§5</h2>
+    <p class="h2big">The distribution and its cache</p>
+    <div class="tbl"><table>
+      <tr><th>setting</th><th>value</th><th>kind</th><th>source</th></tr>
+      <tr><td>aliases</td><td>the site's one host name</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>viewer_protocol_policy</code></td><td><code>redirect-to-https</code></td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td>methods</td><td><code>GET</code> and <code>HEAD</code>, allowed and cached</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>price_class</code></td><td><code>PriceClass_100</code></td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>compress</code></td><td><code>true</code></td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td><code>default_root_object</code></td><td><code>index.html</code></td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td>cache policy</td><td>the managed policy <code>Managed-CachingOptimized</code>, looked up by name</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td>geographic restriction</td><td>none</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+    </table></div>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>CachingOptimized: "Minimum TTL: 1 second." "Maximum TTL: 31,536,000 seconds (365 days)." "Default TTL: 86,400 seconds (24 hours)." "CloudFront doesn't include any query strings or cookies in the cache key, and only includes the normalized <code>Accept-Encoding</code> header."</td><td><span class="kind doc">documented</span></td><td class="src">A8 · CachingOptimized</td></tr>
+      <tr><td>The <code>Authorization</code> header is therefore no part of the cache key: one cached copy of a page serves every admitted viewer.</td><td><span class="kind doc">documented</span></td><td class="src">A8</td></tr>
+      <tr><td>The default root object covers the root URL only: "If you define a default root object, an end-user request for a subdirectory of your distribution does not return the default root object." The function's rewrite of §4 covers the folders, and the root too, since <code>/</code> ends in a slash.</td><td><span class="kind doc">documented</span> <span class="kind fam">in-house</span></td><td class="src">A5 · How default root object works; T1</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="headers">
+  <div class="wrap">
+    <h2>§6</h2>
+    <p class="h2big">Response headers</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>"You can use a response headers policy to specify the HTTP headers that Amazon CloudFront removes or adds in responses that it sends to viewers." Custom headers are added "to every response that it returns to viewers".</td><td><span class="kind doc">documented</span></td><td class="src">A6 · introduction; Custom headers</td></tr>
+      <tr><td>Each header's override setting: "When this setting is set to <code>true</code> and the origin response contains the header, CloudFront adds the header in the policy to the response that it sends to the viewer. It ignores the header that it received from the origin."</td><td><span class="kind doc">documented</span></td><td class="src">A6 · Security headers</td></tr>
+    </table></div>
+    <p class="sub">The stack's policy. Every header has <code>override = true</code>.</p>
+    <div class="tbl"><table>
+      <tr><th>header</th><th>value</th><th>source</th></tr>
+      <tr><td><code>X-Robots-Tag</code> (a custom header)</td><td><code>noindex, nofollow</code></td><td class="src">T1</td></tr>
+      <tr><td><code>Strict-Transport-Security</code></td><td>one year (<code>31536000</code>), subdomains not included, no preload</td><td class="src">T1</td></tr>
+      <tr><td><code>X-Content-Type-Options</code></td><td><code>nosniff</code></td><td class="src">T1; A6</td></tr>
+      <tr><td><code>X-Frame-Options</code></td><td><code>DENY</code></td><td class="src">T1</td></tr>
+      <tr><td><code>Referrer-Policy</code></td><td><code>no-referrer</code></td><td class="src">T1</td></tr>
+      <tr><td><code>Content-Security-Policy</code></td><td><code>default-src 'self'</code></td><td class="src">T1</td></tr>
+    </table></div>
+    <div class="warn"><strong>The content policy binds the pages.</strong> "The CSP <code>default-src 'self'</code> blocks inline <code>&lt;script&gt;</code> and <code>style</code> attributes; the rebuild's pages must load scripts and styles from files" (<span class="src">T3 · Notes</span>).</div>
+  </div>
+</section>
+
+<section id="dns">
+  <div class="wrap">
+    <h2>§7</h2>
+    <p class="h2big">Certificate and DNS</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>"To use an ACM certificate with a CloudFront distribution, make sure you request (or import) the certificate in the US East (N. Virginia) Region (<code>us-east-1</code>)."</td><td><span class="kind doc">documented</span></td><td class="src">A7 · Certificate issuer</td></tr>
+      <tr><td>The certificate is requested through the provider alias <code>nova</code> (us-east-1) for the site's one host name, validated by DNS: one validation record per domain validation option in the existing zone, TTL 300, and an <code>aws_acm_certificate_validation</code> the distribution depends on. <code>create_before_destroy</code> is set.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td>The distribution uses the validated certificate with <code>ssl_support_method = "sni-only"</code> and <code>minimum_protocol_version = "TLSv1.2_2021"</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td>An A and an AAAA record, both aliases to the distribution's domain name, <code>evaluate_target_health = false</code>; <code>is_ipv6_enabled = true</code> on the distribution.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+      <tr><td>The bucket, its policy and the DNS records are in the default region's provider; the origin access control, the function, the response headers policy, the distribution and the certificate are declared with <code>provider = aws.nova</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">T1</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="upload">
+  <div class="wrap">
+    <h2>§8</h2>
+    <p class="h2big">Uploading the site</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>Three outputs carry the stack's names to the rebuild: <code>fitg_site_bucket</code>, <code>fitg_site_distribution_id</code>, <code>fitg_site_domain</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">T2 · outputs.tf</td></tr>
+      <tr><td><code>rake deploy:progress</code> runs <code>fitg site deploy</code>; <code>DRY_RUN=1</code> adds <code>--dry-run</code> and <code>PROFILE</code> an AWS profile.</td><td><span class="kind fam">in-house</span></td><td class="src">R2 · Rakefile</td></tr>
+      <tr><td>Each of the three names is taken from a flag, else an environment variable (<code>FITG_SITE_BUCKET</code>, <code>FITG_SITE_DISTRIBUTION_ID</code>, <code>FITG_SITE_DOMAIN</code>), else <code>terraform -chdir=DIR output -raw NAME</code>, "a read-only lookup". A name no source gives is nil.</td><td><span class="kind fam">in-house</span></td><td class="src">R2 · deploy.rb, SOURCES, resolve</td></tr>
+      <tr><td>The two commands, as argument lists: <code>aws s3 sync SOURCE/ s3://BUCKET/site/ --delete</code>, then <code>aws cloudfront create-invalidation --distribution-id ID --paths /*</code>. The task then prints <code>https://DOMAIN/</code>.</td><td><span class="kind fam">in-house</span></td><td class="src">R2 · sync_argv, invalidation_argv, address</td></tr>
+      <tr><td>What is uploaded is what <code>fitg site build</code> stages in <code>build/site/</code>: "the current map SVG, chosen compares and proofs, and a dated list of updates, each page stamped with its commit".</td><td><span class="kind fam">in-house</span></td><td class="src">R1 · Decision 2</td></tr>
+      <tr><td>An invalidation removes a file "from CloudFront edge caches before it expires": "The next time a viewer requests the file, CloudFront returns to the origin to fetch the latest version of the file." The <code>*</code> wildcard "replaces 0 or more characters" and "must be the last character in the invalidation path"; <code>/*</code> is AWS's own example "To invalidate all files in a distribution".</td><td><span class="kind doc">documented</span></td><td class="src">A9 · introduction; A10 · Invalidation paths</td></tr>
+      <tr><td>The person who owns the account runs the upload, as they run every apply. No CI role is granted on the bucket.</td><td><span class="kind fam">in-house</span></td><td class="src">R1 · Decision 5; T1 · header</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="consequences">
+  <div class="wrap">
+    <h2>§9</h2>
+    <p class="h2big">What follows from the design</p>
+    <p class="sub">Worked cases. Each follows from the facts it cites. None was run: the stack is not applied (§12).</p>
+    <div class="tbl"><table>
+      <tr><th>case</th><th>outcome</th><th>rests on</th></tr>
+      <tr><td>A request with no password, or a wrong one.</td><td>401 from the function, with the header that makes a browser ask for a user name and password. FT-0092's acceptance test expects 401.</td><td class="src">T1; T3 · Acceptance Criteria</td></tr>
+      <tr><td>A request to the bucket's own address, with or without credentials in the URL.</td><td>Refused: the public access block is on, and the policy allows only the CloudFront service for this distribution. FT-0092's acceptance test expects 403.</td><td class="src">T1; T3</td></tr>
+      <tr><td>A second distribution in another account is pointed at the bucket.</td><td>Its requests fail the <code>AWS:SourceArn</code> condition.</td><td class="src">A1 · Grant CloudFront permission; T1</td></tr>
+      <tr><td>A page is requested as <code>/rules</code>.</td><td>301 to <code>/rules/</code>, then the function serves <code>site/rules/index.html</code>. Without the redirect the page's relative links would resolve against the folder above.</td><td class="src">T1</td></tr>
+      <tr><td>A file with no dot in its name is uploaded (<code>site/LICENSE</code>).</td><td>Not reachable at its own path: the function takes <code>/LICENSE</code> for a folder and redirects to <code>/LICENSE/</code>, which asks for <code>LICENSE/index.html</code>.</td><td class="src">T1</td></tr>
+      <tr><td>A page loads a stylesheet or script from another host, or carries an inline script.</td><td>The browser refuses it under <code>default-src 'self'</code>.</td><td class="src">T1; T3 · Notes</td></tr>
+      <tr><td>The shared password is changed.</td><td>A new hash in the environment and an apply, which publishes new function code. Cached pages need no invalidation for it: the cache key has no part of the credential.</td><td class="src">T2; A8</td></tr>
+      <tr><td>An upload deletes a page (<code>--delete</code>).</td><td>With versioning on, the delete leaves the page's old version noncurrent, and the lifecycle rule expires it 30 days later. Until the invalidation completes, an edge location may still serve its cached copy.</td><td class="src">T1; R2; A9</td></tr>
+      <tr><td>Someone reads the Terraform state or the function's code.</td><td>They hold the SHA-256 of the header, not the password. The hash is unsalted and of a single string, so a weak password could be found from it by guessing. The state is in a private, encrypted bucket.</td><td class="src">T2; T3 · Notes</td></tr>
+      <tr><td>The later referee writes game records under <code>games/</code>.</td><td>CloudFront cannot read them: its one grant is <code>site/*</code>, and its origin path is <code>/site</code>.</td><td class="src">T1; R1 · Decision 3</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="conflicts">
+  <div class="wrap">
+    <h2>§10</h2>
+    <p class="h2big">Where the ticket and the code differ</p>
+    <p class="sub">Two in-house sources that say different things, both at <code>8135527</code>. The readings are this page's until the ticket records a ruling.</p>
+    <div class="tbl"><table>
+      <tr><th>subject</th><th>one source</th><th>the other</th><th>reading</th></tr>
+      <tr><td>The bucket's encryption rule</td><td>The ticket's criterion: "default encryption with unencrypted uploads refused (<code>blocked_encryption_types = ["NONE"]</code>…)" (<span class="src">T3 · Acceptance Criteria</span>).</td><td>The code: <code>blocked_encryption_types = ["SSE-C"]</code>, with the criterion left unticked for a ruling (<span class="src">T1; T4 · 8135527</span>).</td><td>Proposed, on the <a href="s3-encryption.html#open">S3 encryption</a> page: keep <code>["SSE-C"]</code>. No ruling is recorded.</td></tr>
+      <tr><td><code>main.tf</code>'s map of files</td><td>The ticket's last note: "<code>main.tf</code>'s map does not list <code>freedom-in-the-galaxy.tf</code> yet; it was outside this change's files" (<span class="src">T3 · Notes</span>).</td><td>The same commit adds the file's two lines to <code>main.tf</code>'s map (<span class="src">T2 · main.tf</span>).</td><td>The note was written before the map was edited and is out of date. A correction for form-terra's own agent.</td></tr>
+      <tr><td>What the function does with a path</td><td>The ticket's criterion lists the 401 and the appended <code>index.html</code> (<span class="src">T3 · Acceptance Criteria</span>).</td><td>The code also redirects a dotless path with 301; the ticket's notes describe it (<span class="src">T1; T3 · Notes</span>).</td><td>The criterion is a subset of the code; nothing to rule on.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="relations">
+  <div class="wrap">
+    <h2>§11</h2>
+    <p class="h2big">Relationships</p>
+    <ul>
+      <li><strong><a href="s3-encryption.html">S3 encryption</a>.</strong> The bucket's one encryption rule: what SSE-S3 and SSE-C are, what <code>blocked_encryption_types</code> does, and the open ruling.</li>
+      <li><strong><a href="../aws/s3-sync.html">s3 sync</a></strong> (AWS atlas). The upload is a sync from a local folder with <code>--delete</code>. That page's rule for an upload applies: a file is sent when its size differs or it is newer than the object.</li>
+      <li><strong>The function runs first.</strong> The password is checked on the viewer request, so the cache, the origin access control and the bucket policy all sit behind it. The bucket policy and the public access block hold on their own if the function is ever removed or changed: the bucket has no public reader.</li>
+      <li><strong>The public sites.</strong> form-terra's three public sites read public buckets. FT-0092 records this stack as the pattern for the tickets that move them behind origin access control (<span class="src">T3 · Notes</span>).</li>
+      <li><strong>The later referee</strong> (the rebuild's plan, W3.5): one Lambda function whose role alone reads and writes <code>games/</code>, reached through a second cache behaviour, <code>/api/*</code> (<span class="src">T3 · Notes; R3 · W3.5</span>). Not built.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="gaps">
+  <div class="wrap">
+    <h2>§12</h2>
+    <p class="h2big">Gaps and unverified claims</p>
+    <ul>
+      <li>Nothing was observed on AWS. The stack is not applied; every in-house row states what the code declares, and §9 is read from the code and the documents.</li>
+      <li>That a viewer-request function runs before the cache is consulted, on a cache hit as well as a miss, is assumed in §9 and §11. A2 says the function runs "When CloudFront receives a request from a viewer"; the page that states the order against the cache was not read.</li>
+      <li>CloudFront Functions' limits (run time, memory, code size) and whether a response a function generates is cached: A2 does not state them, and "Restrictions on all edge functions" was not read.</li>
+      <li>That a viewer-request function may return a response in place of the request is shown in AWS's examples; A4 describes both objects but does not tie a generated response to the viewer request.</li>
+      <li>What S3 returns to CloudFront for a key that does not exist when the caller lacks <code>s3:ListBucket</code> (403 or 404), and what the viewer then sees. The stack declares no custom error response.</li>
+      <li>Whether CloudFront passes the viewer's <code>Authorization</code> header to S3 under CachingOptimized with no origin request policy. The note in §3 holds either way.</li>
+      <li>Delete markers. The lifecycle rule expires noncurrent versions; whether the delete markers that <code>--delete</code> leaves are ever removed was not read.</li>
+      <li>Origin access control's signing is described on A1 only by the setting <code>SigningProtocol: sigv4</code>; how the signature is checked at S3 is not on this page.</li>
+      <li>The site builder (<code>fitg site build</code>) was not read; its files are modified in the rebuild's working tree at <code>d0e3a81</code>.</li>
+      <li>The cost of the stack is not on this page.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="changes">
+  <div class="wrap">
+    <h2>§13</h2>
+    <p class="h2big">Change record</p>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>checked against</th><th>change</th></tr>
+      <tr><td>2026-12-07</td><td>form-terra <code>8135527</code>; spi-freedom-in-the-galaxy <code>d0e3a81</code>; AWS documentation read 2026-12-07</td><td>Page written (CSL-0320). The stack is planned, not applied.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="wrap">
+    <h2>§14</h2>
+    <p class="h2big">Sources</p>
+    <div class="tbl"><table>
+      <tr><th>id</th><th>document</th><th>read</th></tr>
+      <tr><td>A1</td><td>Amazon CloudFront Developer Guide, "Restrict access to an Amazon S3 origin". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html">docs.aws.amazon.com/…/private-content-restricting-access-to-s3.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A2</td><td>"Customize at the edge with CloudFront Functions". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-functions.html">docs.aws.amazon.com/…/cloudfront-functions.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A3</td><td>"JavaScript runtime 2.0 features for CloudFront Functions". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/functions-javascript-runtime-20.html">docs.aws.amazon.com/…/functions-javascript-runtime-20.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A4</td><td>"CloudFront Functions event structure". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/functions-event-structure.html">docs.aws.amazon.com/…/functions-event-structure.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A5</td><td>"Specify a default root object". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html">docs.aws.amazon.com/…/DefaultRootObject.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A6</td><td>"Understand response headers policies". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-response-headers-policies.html">docs.aws.amazon.com/…/understanding-response-headers-policies.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A7</td><td>"Requirements for using SSL/TLS certificates with CloudFront". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html">docs.aws.amazon.com/…/cnames-and-https-requirements.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A8</td><td>"Use managed cache policies". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html">docs.aws.amazon.com/…/using-managed-cache-policies.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A9</td><td>"Invalidate files to remove content". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html">docs.aws.amazon.com/…/Invalidation.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>A10</td><td>"What you need to know when invalidating paths". <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/invalidation-specifying-objects.html">docs.aws.amazon.com/…/invalidation-specifying-objects.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>S1</td><td>Amazon S3 User Guide, "Website endpoints". <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html">docs.aws.amazon.com/…/WebsiteEndpoints.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>S2</td><td>Amazon S3 User Guide, "General purpose bucket naming rules". <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html">docs.aws.amazon.com/…/bucketnamingrules.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>T1</td><td>form-terra, <code>freedom-in-the-galaxy.tf</code> at <code>8135527</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>T2</td><td>form-terra, <code>variables.tf</code>, <code>outputs.tf</code>, <code>main.tf</code> as changed by <code>8135527</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>T3</td><td>form-terra, <code>.development/active/FT-0092-private-site-for-the-freedom-in-the-galaxy-rebuild.md</code> at <code>8135527</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>T4</td><td>form-terra, the messages and file lists of commits <code>49ceef0</code>, <code>bf8753d</code>, <code>8135527</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>R1</td><td>spi-freedom-in-the-galaxy, <code>.development/adr.md</code>, the entry of 2026-12-06, "Deployed privately to AWS", at <code>d0e3a81</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>R2</td><td>spi-freedom-in-the-galaxy, <code>Rakefile</code> and <code>lib/freedom_in_the_galaxy/site/deploy.rb</code> at <code>d0e3a81</code> (added by <code>e9ed8b8</code>).</td><td>2026-12-07</td></tr>
+      <tr><td>R3</td><td>spi-freedom-in-the-galaxy, <code>.development/plans/webgame.md</code>, tasks W0.2, W0.3, W3.5, at <code>d0e3a81</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>O1</td><td>Observed on the author's Mac, 2026-12-07: <code>terraform version</code> (<code>1.15.5</code>); <code>aws --version</code> (<code>aws-cli/2.43.2</code>); form-terra's <code>.terraform.lock.hcl</code> (<code>hashicorp/aws 6.30.0</code>) and <code>versions.tf</code> (<code>required_version = "~&gt; 1.14"</code>, <code>aws ~&gt; 6.30</code>).</td><td>2026-12-07</td></tr>
+    </table></div>
+    <p class="sub">The AWS pages were fetched and their sentences copied on the date shown; AWS's guides carry no version and track the current service.</p>
+  </div>
+</section>
+
+<footer><div class="wrap">Deployment atlas · private site · built by Straylight under PRD-0004. No script, no external asset.</div></footer>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S3 encryption — Deployment atlas</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../atlas.css">
+</head>
+<body>
+<header class="chrome">
+<nav class="site" aria-label="Straylight">
+<a class="home" href="../../index.html">Straylight</a>
+<a href="../../kb/index.html">knowledge base</a>
+<a href="../../audits/index.html">audits</a>
+<a href="../../atlases/index.html" aria-current="true">atlases</a>
+<a href="../../presentations/index.html">presentations</a>
+<a href="../../quizzes/index.html">quizzes</a>
+<a href="../../search">search</a>
+</nav>
+<nav aria-label="Atlases">
+<a class="home" href="../index.html">atlases</a>
+<span class="group">
+<a href="../harness/claude-code-permissions.html">harness</a>
+<a href="../macos-apps/index.html">macos-apps</a>
+<a href="../aws/index.html">aws</a>
+<a href="../cicd/index.html">cicd</a>
+<a href="../fleet/index.html">fleet</a>
+<a href="../deployment/index.html" aria-current="true">deployment</a>
+</span>
+</nav>
+<nav class="pages" aria-label="deployment atlas">
+<a href="index.html">index</a>
+<a href="private-site.html">private site</a>
+<span aria-current="page">S3 encryption</span>
+</nav>
+</header>
+
+<header>
+  <div class="wrap">
+    <p class="kicker"><a href="../index.html">Atlases</a> · <a href="index.html">Deployment</a> · S3 encryption</p>
+    <h1>S3 encryption at rest and the SSE-C block</h1>
+    <p class="lede">S3 encrypts every new object. A bucket's encryption rule chooses which of S3's keys does it by default, and separately says whether the bucket accepts uploads encrypted with a key the uploader supplies (SSE-C). The private site's bucket uses SSE-S3 and refuses SSE-C. Its ticket asked for the other value of that setting, <code>["NONE"]</code>, under a reading of it that AWS's documents do not support; this page sets the documents beside the ticket.</p>
+    <div class="observed">
+      <dl>
+        <dt>subject</dt><dd>S3's four server-side encryption options, the base level since January 2023, SSE-C, the <code>BlockedEncryptionTypes</code> setting, the Terraform resource that declares it, and the nine encryption rules in form-terra.</dd>
+        <dt>version observed</dt><dd>AWS documentation as served 2026-12-07. The <code>hashicorp/aws</code> provider's documentation at tag <code>v6.30.0</code>, the version form-terra locks. form-terra at <code>8135527</code>.</dd>
+        <dt>sources</dt><dd><a href="#sources">E1</a> to <a href="#sources">E8</a> AWS, <a href="#sources">P1</a> the provider, <a href="#sources">T1</a>, <a href="#sources">T3</a>, <a href="#sources">T5</a> to <a href="#sources">T7</a> form-terra.</dd>
+        <dt>change record</dt><dd><a href="#changes">§10</a>.</dd>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <ol>
+      <li><a href="#options">The four options</a></li>
+      <li><a href="#base">The base level: every new object is encrypted</a></li>
+      <li><a href="#ssec">SSE-C: a key the uploader supplies</a></li>
+      <li><a href="#block">The block on SSE-C</a></li>
+      <li><a href="#terraform">The Terraform resource</a></li>
+      <li><a href="#portfolio">form-terra's nine rules</a></li>
+      <li><a href="#open">The two open questions in form-terra</a></li>
+      <li><a href="#relations">Relationships</a></li>
+      <li><a href="#gaps">Gaps and unverified claims</a></li>
+      <li><a href="#changes">Change record</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </div>
+</nav>
+
+<section id="options">
+  <div class="wrap">
+    <h2>§1</h2>
+    <p class="h2big">The four options</p>
+    <p class="sub">"When storing data in Amazon S3 you have four mutually exclusive options for server-side encryption" (<span class="src">E6</span>). Server-side means S3 encrypts as it writes to disk and decrypts as it serves a read; the options differ in whose key is used.</p>
+    <div class="tbl"><table>
+      <tr><th>option</th><th>whose key</th><th>AWS's sentence</th><th>source</th></tr>
+      <tr><td>SSE-S3</td><td>S3's own</td><td>"The default option for server-side encryption is with Amazon S3 managed keys (SSE-S3)." "Amazon S3 encrypts each object with a unique key. As an additional safeguard, it encrypts the key itself with a key that it rotates regularly." The cipher is "256-bit Advanced Encryption Standard Galois/Counter Mode (AES-GCM)". "There are no additional fees".</td><td class="src">E6; E7</td></tr>
+      <tr><td>SSE-KMS</td><td>a key in AWS KMS</td><td>"provided through an integration of the AWS KMS service with Amazon S3". The key has a policy: "Define the policies that control how and by whom KMS keys can be used." Its use can be audited in CloudTrail. An S3 Bucket Key "can reduce your AWS KMS request costs by up to 99 percent".</td><td class="src">E6; E8</td></tr>
+      <tr><td>DSSE-KMS</td><td>a key in AWS KMS</td><td>"similar to SSE-KMS, but DSSE-KMS applies two independent layers of AES-256 encryption instead of one layer".</td><td class="src">E6</td></tr>
+      <tr><td>SSE-C</td><td>the uploader's, sent with each request</td><td>"you manage the encryption keys, and Amazon S3 manages the encryption as it writes to disks and the decryption when you access your objects".</td><td class="src">E6</td></tr>
+    </table></div>
+    <div class="note"><strong>Terms.</strong> In Terraform and in the S3 API, SSE-S3 is written <code>AES256</code>, SSE-KMS <code>aws:kms</code>, and DSSE-KMS <code>aws:kms:dsse</code> (<span class="src">P1</span>). SSE-C is never a bucket's default: no bucket holds the uploader's key.</div>
+  </div>
+</section>
+
+<section id="base">
+  <div class="wrap">
+    <h2>§2</h2>
+    <p class="h2big">The base level: every new object is encrypted</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>"Starting January 5, 2023, all new object uploads to Amazon S3 are automatically encrypted at no additional cost and with no impact on performance." SSE-S3 "is automatically applied to all new buckets and to any existing S3 bucket that doesn't already have default encryption configured".</td><td><span class="kind doc">documented</span></td><td class="src">E5 · introduction</td></tr>
+      <tr><td>"Can I disable encryption for the new objects being written to my bucket?" "No. SSE-S3 is the new base level of encryption that's applied to all the new objects being uploaded to your bucket. You can no longer disable encryption for new object uploads."</td><td><span class="kind doc">documented</span></td><td class="src">E5</td></tr>
+      <tr><td>Objects written before that date were left as they were: "Beginning on January 5, 2023, Amazon S3 only automatically encrypts new object uploads."</td><td><span class="kind doc">documented</span></td><td class="src">E5</td></tr>
+      <tr><td>A bucket's rule sets "the default server-side encryption to apply to new objects in the bucket. If a PUT Object request doesn't specify any server-side encryption, this default encryption will be applied."</td><td><span class="kind doc">documented</span></td><td class="src">E4 · ApplyServerSideEncryptionByDefault</td></tr>
+    </table></div>
+    <div class="warn"><strong>No setting refuses an unencrypted upload, because none exists.</strong> An upload that asks for no encryption is encrypted with the bucket's default. What a rule can still choose is which key, and whether SSE-C is accepted.</div>
+  </div>
+</section>
+
+<section id="ssec">
+  <div class="wrap">
+    <h2>§3</h2>
+    <p class="h2big">SSE-C: a key the uploader supplies</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>"You can use server-side encryption with customer-provided keys (SSE-C) in your general purpose buckets to encrypt your data with your own encryption keys." "The only thing that you need to do is manage the encryption keys that you provide."</td><td><span class="kind doc">documented</span></td><td class="src">E1 · introduction</td></tr>
+      <tr><td>"S3 never stores the encryption key when you use SSE-C."</td><td><span class="kind doc">documented</span></td><td class="src">E1 · Considerations</td></tr>
+      <tr><td>"You must supply the encryption key every time you want anyone to download your SSE-C encrypted data from S3."</td><td><span class="kind doc">documented</span></td><td class="src">E1 · Considerations</td></tr>
+      <tr><td>"if you lose the encryption key, you lose the object."</td><td><span class="kind doc">documented</span></td><td class="src">E1 · Considerations</td></tr>
+      <tr><td>"You must use HTTPS when specifying SSE-C headers on your requests." "Amazon S3 rejects any requests made over HTTP when using SSE-C."</td><td><span class="kind doc">documented</span></td><td class="src">E1 · Considerations</td></tr>
+      <tr><td>Why a bucket would refuse it, in form-terra's words: refusing SSE-C "stops anyone with write access from replacing objects with copies only they can decrypt".</td><td><span class="kind fam">in-house</span></td><td class="src">T6 · Why</td></tr>
+    </table></div>
+    <div class="note"><strong>What this means for a CloudFront origin.</strong> An object under SSE-C can be read only by a request that carries its key. The private site's distribution sends no such key, so an object uploaded to <code>site/</code> under SSE-C would be unreadable through the site. This is the page's reading of E1; it was not tested.</div>
+  </div>
+</section>
+
+<section id="block">
+  <div class="wrap">
+    <h2>§4</h2>
+    <p class="h2big">The block on SSE-C</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td><code>BlockedEncryptionTypes</code> is "A bucket-level setting for Amazon S3 general purpose buckets used to prevent the upload of new objects encrypted with the specified server-side encryption type." Its one member, <code>EncryptionType</code>, has two valid values, <code>NONE | SSE-C</code>. "Currently, this parameter only supports blocking or unblocking server side encryption with customer-provided keys (SSE-C)."</td><td><span class="kind doc">documented</span></td><td class="src">E3</td></tr>
+      <tr><td>The API page lists <code>NONE</code> without defining it. Two user guide pages do. "If your workload requires SSE-C, you must explicitly enable it by setting <code>BlockedEncryptionTypes</code> to <code>NONE</code> in your bucket's default encryption configuration using the <code>PutBucketEncryption</code> API." And the CLI example headed "Request to enable the use of SSE-C encryption on a general purpose bucket" sends <code>"EncryptionType": ["NONE"]</code>; the one that blocks sends <code>["SSE-C"]</code>.</td><td><span class="kind doc">documented</span></td><td class="src">E1 · introduction; E2</td></tr>
+      <tr><td>"While SSE-C is blocked, any <code>PutObject</code>, <code>CopyObject</code>, <code>PostObject</code>, Multipart Upload, or replication request that specifies SSE-C encryption is rejected with an HTTP 403 <code>AccessDenied</code> error."</td><td><span class="kind doc">documented</span></td><td class="src">E1; E2</td></tr>
+      <tr><td>Objects already under SSE-C stay readable: "Existing SSE-C encrypted objects in the bucket are unaffected, you can still read them with <code>GetObject</code> or <code>HeadObject</code> by providing the required SSE-C headers."</td><td><span class="kind doc">documented</span></td><td class="src">E2 · introduction</td></tr>
+      <tr><td>The default: "Starting April 2026, SSE-C is disabled by default for all new general purpose buckets and existing buckets in accounts with no SSE-C encrypted objects."</td><td><span class="kind doc">documented</span></td><td class="src">E1 · Important; E2</td></tr>
+      <tr><td>The provider's documentation gives another month: "Starting in March 2026, Amazon S3 will automatically block SSE-C uploads for all new buckets." AWS's two pages say April. This page follows AWS.</td><td><span class="kind doc">documented</span></td><td class="src">P1 · rule; E1; E2</td></tr>
+      <tr><td>Changing the setting is a <code>PutBucketEncryption</code> call and needs the permission <code>s3:PutEncryptionConfiguration</code>.</td><td><span class="kind doc">documented</span></td><td class="src">E2</td></tr>
+    </table></div>
+    <div class="tbl"><table>
+      <tr><th>value</th><th>an upload with no encryption header</th><th>an upload asking for SSE-S3 or SSE-KMS</th><th>an upload under SSE-C</th></tr>
+      <tr><td><code>["SSE-C"]</code></td><td>encrypted with the bucket's default</td><td>accepted</td><td>403 <code>AccessDenied</code></td></tr>
+      <tr><td><code>["NONE"]</code></td><td>encrypted with the bucket's default</td><td>accepted</td><td>accepted</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="terraform">
+  <div class="wrap">
+    <h2>§5</h2>
+    <p class="h2big">The Terraform resource</p>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td><code>aws_s3_bucket_server_side_encryption_configuration</code> holds one <code>rule</code>. In it, <code>blocked_encryption_types</code> is a "List of server-side encryption types to block for object uploads." Its valid values are "<code>SSE-C</code> (blocks uploads using server-side encryption with customer-provided keys)" and "<code>NONE</code> (unblocks all encryption types)."</td><td><span class="kind doc">documented</span></td><td class="src">P1 · rule</td></tr>
+      <tr><td><code>apply_server_side_encryption_by_default</code> is a "Single object for setting server-side encryption by default." Its <code>sse_algorithm</code> takes <code>AES256</code>, <code>aws:kms</code>, or <code>aws:kms:dsse</code>. With <code>aws:kms</code> and no <code>kms_master_key_id</code>, "The default <code>aws/s3</code> AWS KMS master key is used".</td><td><span class="kind doc">documented</span></td><td class="src">P1</td></tr>
+      <tr><td>In the API, <code>BucketKeyEnabled</code> "Specifies whether Amazon S3 should use an S3 Bucket Key with server-side encryption using KMS (SSE-KMS) for new objects in the bucket. Existing objects are not affected." "By default, S3 Bucket Key is not enabled."</td><td><span class="kind doc">documented</span></td><td class="src">E4</td></tr>
+      <tr><td>form-terra's lesson of 2026-11-13: "S3 blocks SSE-C by default on recently created buckets, and the provider reads that back as <code>blocked_encryption_types = ["SSE-C"]</code>. Declare it." A rule that leaves the argument out plans the same change after every apply.</td><td><span class="kind fam">in-house</span></td><td class="src">T7 · Service defaults the config omits</td></tr>
+      <tr><td>AWS noted the same kind of drift at the 2023 change: "HashiCorp Terraform users that aren't using an updated version of the AWS Provider might see an unexpected drift after creating new S3 buckets with no customer defined encryption configuration."</td><td><span class="kind doc">documented</span></td><td class="src">E5</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="portfolio">
+  <div class="wrap">
+    <h2>§6</h2>
+    <p class="h2big">form-terra's nine rules</p>
+    <p class="sub">Every bucket encryption rule in form-terra at <code>8135527</code>, by the bucket's purpose. FT-0034 counted seven on 2026-11-18, and 33 more buckets whose encryption rule the code does not manage; two rules have been added since, for the inventory reports and the private site.</p>
+    <div class="tbl"><table>
+      <tr><th>bucket, by purpose</th><th>default</th><th><code>blocked_encryption_types</code></th><th>SSE-C uploads</th><th>source</th></tr>
+      <tr><td>Terraform state</td><td><code>AES256</code></td><td><code>["NONE"]</code></td><td>accepted</td><td class="src">T5</td></tr>
+      <tr><td>CI evidence, kept indefinitely</td><td><code>AES256</code></td><td><code>["NONE"]</code></td><td>accepted</td><td class="src">T5</td></tr>
+      <tr><td>music archive</td><td><code>aws:kms</code>, bucket key enabled</td><td><code>["NONE"]</code></td><td>accepted</td><td class="src">T5</td></tr>
+      <tr><td>build cache</td><td><code>AES256</code></td><td><code>["NONE"]</code></td><td>accepted</td><td class="src">T5</td></tr>
+      <tr><td>one Lambda service's CI artifacts</td><td><code>AES256</code></td><td><code>["NONE"]</code></td><td>accepted</td><td class="src">T5</td></tr>
+      <tr><td>agent files</td><td><code>AES256</code></td><td><code>["SSE-C"]</code></td><td>refused</td><td class="src">T5</td></tr>
+      <tr><td>Athena query results</td><td><code>AES256</code></td><td><code>["SSE-C"]</code></td><td>refused</td><td class="src">T5</td></tr>
+      <tr><td>S3 Inventory reports</td><td><code>AES256</code></td><td><code>["SSE-C"]</code></td><td>refused</td><td class="src">T5</td></tr>
+      <tr><td>the private site (<a href="private-site.html#bucket">private site §2</a>), not applied</td><td><code>AES256</code></td><td><code>["SSE-C"]</code></td><td>refused</td><td class="src">T1</td></tr>
+    </table></div>
+    <div class="tbl"><table>
+      <tr><th>fact</th><th>kind</th><th>source</th></tr>
+      <tr><td>The five <code>["NONE"]</code> values "came from commit <code>2d0705c</code> (2026-04-11)". The <code>["SSE-C"]</code> values on the agent and query-result buckets were declared by <code>34b3e49</code> (2026-11-13), after the plans kept proposing the same update.</td><td><span class="kind fam">in-house</span></td><td class="src">T6 · Why; Notes; T7</td></tr>
+      <tr><td>FT-0034 judges the state bucket and the evidence bucket to be "the two where the block matters most and both have it off".</td><td><span class="kind fam">in-house</span></td><td class="src">T6 · Why</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="open">
+  <div class="wrap">
+    <h2>§7</h2>
+    <p class="h2big">The two open questions in form-terra</p>
+    <p class="sub">Each has an in-house statement on one side and AWS's documents on the other. The readings are this page's; each becomes a fact when the ticket records it.</p>
+    <div class="tbl"><table>
+      <tr><th>question</th><th>the in-house statement</th><th>the documents</th><th>reading</th><th>ruling</th></tr>
+      <tr><td>What <code>["NONE"]</code> means (FT-0034)</td><td>"The reading of <code>NONE</code> as 'refuse nothing' is from the attribute's meaning and was not checked against AWS documentation." The ticket's first criterion is to confirm it and record the page read (<span class="src">T6</span>).</td><td><code>NONE</code> enables SSE-C: E1's "explicitly enable it by setting <code>BlockedEncryptionTypes</code> to <code>NONE</code>", E2's CLI example, and the provider's "<code>NONE</code> (unblocks all encryption types)" (<span class="src">E1; E2; P1</span>).</td><td>The ticket's reading holds. E1 and E2 are the pages its first criterion asks for.</td><td>None recorded. FT-0034 is in form-terra's backlog.</td></tr>
+      <tr><td>Which value the private site's bucket takes (FT-0092)</td><td>The criterion asks for "default encryption with unencrypted uploads refused (<code>blocked_encryption_types = ["NONE"]</code>…)", after the CI evidence bucket's rule. The code sets <code>["SSE-C"]</code> and the commit leaves the criterion unticked: "SSE-C keeps customer-key uploads refused, the tighter of the two" (<span class="src">T3; T1; T4 · 8135527</span>).</td><td>Neither value refuses an unencrypted upload; there are none (§2). <code>["NONE"]</code> would accept SSE-C uploads (§4). A new bucket is created with SSE-C blocked, and the provider reads that back as <code>["SSE-C"]</code> (<span class="src">E1; E5; T7</span>).</td><td>Proposed: keep <code>["SSE-C"]</code> and reword the criterion to "default encryption SSE-S3, SSE-C uploads refused". It matches what the criterion wants, the service default, and FT-0034's direction for the other five buckets.</td><td>None recorded at <code>8135527</code>. The ticket notes that <code>["NONE"]</code> "is a one-word change before apply".</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="relations">
+  <div class="wrap">
+    <h2>§8</h2>
+    <p class="h2big">Relationships</p>
+    <ul>
+      <li><strong><a href="private-site.html">The private site</a>.</strong> Its bucket carries the last rule of §6. Encryption at rest is the last of that stack's layers; the public access block, the bucket policy and the password decide who may read at all.</li>
+      <li><strong>Origin access control.</strong> A distribution reads SSE-S3 objects with no further grant. Under SSE-KMS the key's policy must also allow the distribution (<a href="private-site.html#oac">private site §3</a>). Under SSE-C it cannot read them (§3).</li>
+      <li><strong>Encryption and access are separate.</strong> SSE-S3 decrypts for any caller the bucket's policy and IAM allow. It protects the stored bytes; it grants and refuses nothing.</li>
+      <li><strong>Transit.</strong> The private site's bucket policy denies any request without TLS; that is a statement in the policy, not part of the encryption rule (<a href="private-site.html#bucket">private site §2</a>).</li>
+      <li><strong><a href="../aws/s3-sync.html">s3 sync</a></strong> (AWS atlas). The upload sends no encryption header, so each object takes the bucket's default.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="gaps">
+  <div class="wrap">
+    <h2>§9</h2>
+    <p class="h2big">Gaps and unverified claims</p>
+    <ul>
+      <li>No bucket was queried. §6 is read from form-terra's code; what each bucket's rule is on AWS (<code>aws s3api get-bucket-encryption</code>) was not checked, and the five <code>["NONE"]</code> buckets were not checked for objects under SSE-C.</li>
+      <li>The headers an SSE-C request carries and what S3 keeps to check a key are on AWS's "Specifying server-side encryption with customer-provided keys (SSE-C)", which was not read.</li>
+      <li>AWS's own reason for blocking SSE-C by default was not read. The reason on this page is form-terra's (§3).</li>
+      <li>The day in April 2026 the default took effect, and how the provider's "March 2026" came about.</li>
+      <li>Whether a bucket whose rule was set to <code>["NONE"]</code> on 2026-04-11 would otherwise have been switched to blocked by AWS in April 2026.</li>
+      <li>The <code>sync</code> row of §8 rests on the upload command having no <code>--sse</code> flag (<a href="private-site.html#upload">private site §8</a>); the CLI's default was not read.</li>
+      <li>DSSE-KMS, client-side encryption, and encryption on directory and table buckets are outside this page.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="changes">
+  <div class="wrap">
+    <h2>§10</h2>
+    <p class="h2big">Change record</p>
+    <div class="tbl"><table>
+      <tr><th>date</th><th>checked against</th><th>change</th></tr>
+      <tr><td>2026-12-07</td><td>AWS documentation read 2026-12-07; <code>hashicorp/aws</code> documentation at <code>v6.30.0</code>; form-terra <code>8135527</code></td><td>Page written (CSL-0320).</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="wrap">
+    <h2>§11</h2>
+    <p class="h2big">Sources</p>
+    <div class="tbl"><table>
+      <tr><th>id</th><th>document</th><th>read</th></tr>
+      <tr><td>E1</td><td>Amazon S3 User Guide, "Using server-side encryption with customer-provided keys (SSE-C)". <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html">docs.aws.amazon.com/…/ServerSideEncryptionCustomerKeys.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>E2</td><td>"Blocking or unblocking SSE-C for a general purpose bucket". <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/blocking-unblocking-s3-c-encryption-gpb.html">docs.aws.amazon.com/…/blocking-unblocking-s3-c-encryption-gpb.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>E3</td><td>Amazon S3 API Reference, "BlockedEncryptionTypes". <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_BlockedEncryptionTypes.html">docs.aws.amazon.com/…/API_BlockedEncryptionTypes.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>E4</td><td>Amazon S3 API Reference, "ServerSideEncryptionRule". <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_ServerSideEncryptionRule.html">docs.aws.amazon.com/…/API_ServerSideEncryptionRule.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>E5</td><td>Amazon S3 User Guide, "Default encryption FAQ". <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/default-encryption-faq.html">docs.aws.amazon.com/…/default-encryption-faq.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>E6</td><td>"Protecting data with server-side encryption". <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html">docs.aws.amazon.com/…/serv-side-encryption.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>E7</td><td>"Using server-side encryption with Amazon S3 managed keys (SSE-S3)". <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingServerSideEncryption.html">docs.aws.amazon.com/…/UsingServerSideEncryption.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>E8</td><td>"Using server-side encryption with AWS KMS keys (SSE-KMS)". <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html">docs.aws.amazon.com/…/UsingKMSEncryption.html</a></td><td>2026-12-07</td></tr>
+      <tr><td>P1</td><td><code>hashicorp/terraform-provider-aws</code> at tag <code>v6.30.0</code>, <code>website/docs/r/s3_bucket_server_side_encryption_configuration.html.markdown</code>. <a href="https://github.com/hashicorp/terraform-provider-aws/blob/v6.30.0/website/docs/r/s3_bucket_server_side_encryption_configuration.html.markdown">github.com/hashicorp/terraform-provider-aws/…/s3_bucket_server_side_encryption_configuration.html.markdown</a></td><td>2026-12-07</td></tr>
+      <tr><td>T1</td><td>form-terra, <code>freedom-in-the-galaxy.tf</code> at <code>8135527</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>T3</td><td>form-terra, ticket FT-0092 at <code>8135527</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>T4</td><td>form-terra, the message of commit <code>8135527</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>T5</td><td>form-terra at <code>8135527</code>: every line of its <code>.tf</code> files that sets <code>blocked_encryption_types</code>, <code>sse_algorithm</code>, <code>kms_master_key_id</code> or <code>bucket_key_enabled</code>, with the bucket each file declares.</td><td>2026-12-07</td></tr>
+      <tr><td>T6</td><td>form-terra, ticket FT-0034, "Refuse SSE-C on the five buckets that allow it", in the backlog at <code>8135527</code>.</td><td>2026-12-07</td></tr>
+      <tr><td>T7</td><td>form-terra, <code>.development/lessons-learned.md</code> at <code>8135527</code>, the entries of 2026-11-13.</td><td>2026-12-07</td></tr>
+    </table></div>
+    <p class="sub">P1 was served from <code>raw.githubusercontent.com</code> at the tag; the link is the same file's browsable address.</p>
+  </div>
+</section>
+
+<footer><div class="wrap">Deployment atlas · S3 encryption · built by Straylight under PRD-0004. No script, no external asset.</div></footer>
+</body>
+</html>
