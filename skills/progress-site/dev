@@ -1,0 +1,374 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The progress site: one local page that shows the work in progress
+# while agents do it. Each component (map, counters, rules, charts)
+# is shown with its items and their status, beside the changelog, the
+# recent commits, and every SVG the project emits. The SVGs open in a
+# viewer that draws the SVG itself, layer by layer, over the print.
+#
+#   bin/dev [PORT]     serve http://127.0.0.1:PORT (site.json's port)
+#   bin/dev --check    check site.json and the progress file
+#
+# Reads .development/site.json (what to show; see the progress-site
+# skill), the progress file it names (statuses, kept by agents), the
+# changelog, and git. Writes nothing. The page is built in the
+# browser from /api/*, and it polls /api/state for the version of
+# every file it shows, refetching only what changed, so nothing has
+# to be rebuilt after a step.
+#
+# Copied from the progress-site skill. Standard library only, so it
+# runs in any repo with Ruby; this copy belongs to the project.
+
+require 'json'
+require 'open3'
+require 'socket'
+require 'uri'
+
+# The progress site's server.
+module Dev
+  ROOT = File.expand_path('..', __dir__)
+  STATUSES = %w[done running next review blocked planned].freeze
+  FORBIDDEN = 'original' # camera originals are never served
+
+  # .development/site.json with its defaults filled in.
+  class Config
+    DEFAULTS = { 'port' => 4750, 'progress' => '.development/progress.json',
+                 'changelog' => '.development/changelog.md', 'assets' => 'site',
+                 'roots' => %w[renders .development], 'svgs' => [], 'docs' => [], 'links' => [] }.freeze
+
+    attr_reader :root
+
+    def self.load(root)
+      path = File.join(root, '.development', 'site.json')
+      new(root, File.exist?(path) ? JSON.parse(File.read(path)) : {})
+    end
+
+    def initialize(root, data)
+      @root = root
+      @data = DEFAULTS.merge('title' => File.basename(root)).merge(data)
+    end
+
+    def [](key) = @data.fetch(key)
+
+    def path(rel) = File.join(@root, rel)
+
+    # What the page needs to draw itself.
+    def public = @data.slice('title', 'svgs', 'docs', 'links').merge('statuses' => STATUSES)
+
+    # The files the page follows, by key: one version each in /api/state.
+    def watched
+      files = { 'site' => '.development/site.json', 'progress' => self['progress'],
+                'changelog' => self['changelog'], 'commits' => '.git/logs/HEAD', 'index' => '.git/index' }
+      self['svgs'].each_with_index { |svg, i| files["svg#{i}"] = svg['path'] }
+      self['docs'].each_with_index { |doc, i| files["doc#{i}"] = doc['path'] }
+      files
+    end
+  end
+
+  # A request path resolved to a file under one of the listed roots,
+  # or nil: no way out by "..", none by a link, never original/.
+  class Files
+    def initialize(config)
+      @root = File.realpath(config.root)
+      @roots = config['roots'].filter_map { |root| real(File.join(@root, root)) }
+    end
+
+    def resolve(rel)
+      path = real(File.join(@root, rel)) or return
+      return if path.start_with?(File.join(@root, FORBIDDEN, ''))
+
+      path if File.file?(path) && @roots.any? { |root| path.start_with?(File.join(root, '')) }
+    end
+
+    private
+
+    def real(path)
+      File.realpath(path)
+    rescue SystemCallError
+      nil
+    end
+  end
+
+  # A markdown changelog as entries: each top-level bullet with its
+  # continuation lines, its date when it opens with one, and the
+  # heading it sits under.
+  module Changelog
+    DATED = /\A(\d{4}-\d{2}-\d{2})\s*(?:—|--?|:)\s*(.*)\z/m
+
+    module_function
+
+    def parse(text)
+      section = nil
+      entries = []
+      text.each_line(chomp: true) do |line|
+        case line
+        when /\A## (.*)/ then section = Regexp.last_match(1).strip
+        when /\A- (.*)/ then entries << { 'section' => section, 'text' => Regexp.last_match(1) }
+        when /\A\s+\S/ then entries.last['text'] += " #{line.strip}" if entries.any?
+        end
+      end
+      entries.map { |entry| dated(entry) }
+    end
+
+    def dated(entry)
+      match = DATED.match(entry['text']) or return entry.merge('date' => nil)
+
+      entry.merge('date' => match[1], 'text' => match[2])
+    end
+  end
+
+  # The latest commits and how many files are changed and uncommitted.
+  module Git
+    module_function
+
+    def summary(root)
+      log = run(root, 'log', '-12', '--format=%h %ad %s', '--date=format:%Y-%m-%d %H:%M')
+      { 'commit' => log.first.to_s.split.first, 'dirty' => run(root, 'status', '--porcelain').size, 'log' => log }
+    end
+
+    def run(root, *)
+      out, = Open3.capture2('git', '-C', root, *, err: File::NULL)
+      out.lines(chomp: true)
+    end
+  end
+
+  # What --check reports: faults (exit 1) and notes (files not built).
+  module Check
+    LISTS = { 'svgs' => :svg_fault, 'docs' => :doc_fault, 'links' => :link_fault }.freeze
+
+    module_function
+
+    def faults(config)
+      config['roots'].filter_map { |root| root_fault(config, root) } + list_faults(config) + progress_faults(config)
+    end
+
+    # The SVGs, documents and links, each by its own check.
+    def list_faults(config)
+      LISTS.flat_map { |key, check| config[key].each_with_index.filter_map { |entry, i| send(check, entry, i) } }
+    end
+
+    def doc_fault(doc, index)
+      "site.json: docs[#{index}]: needs a name and a path" unless doc['name'].is_a?(String) && doc['path'].is_a?(String)
+    end
+
+    def link_fault(link, index)
+      "site.json: links[#{index}]: needs a name and a url or a path" unless
+        link['name'].is_a?(String) && [link['url'], link['path']].any?(String)
+    end
+
+    def root_fault(config, root)
+      where = "site.json: root #{root}"
+      return "#{where} is under #{FORBIDDEN}/, which is never served" if root.split('/').first == FORBIDDEN
+
+      "#{where} does not exist" unless Dir.exist?(config.path(root))
+    end
+
+    def svg_fault(svg, index)
+      where = "site.json: svgs[#{index}]"
+      return "#{where}: needs a name and a path" unless svg['name'].is_a?(String) && svg['path'].is_a?(String)
+
+      print = svg['print'] or return
+      missing = %w[path x y width height].reject { |key| print.key?(key) }
+      "#{where} (#{svg['name']}): print needs #{missing.join(', ')}" unless missing.empty?
+    end
+
+    def progress_faults(config)
+      data = JSON.parse(File.read(config.path(config['progress'])))
+      return ['progress: needs a components list'] unless data['components'].is_a?(Array)
+
+      data['components'].each_with_index.flat_map { |component, i| component_faults(component, i) }
+    rescue JSON::ParserError, SystemCallError => e
+      ["progress: #{e.message.lines.first.strip}"]
+    end
+
+    def component_faults(component, index)
+      where = "progress: component #{component['id'] || index}"
+      faults = %w[id name].reject { |key| component[key].is_a?(String) }.map { |key| "#{where}: needs #{key}" }
+      items = Array(component['items']).each_with_index
+      faults + items.filter_map { |item, i| item_fault(item, "#{where} item #{i + 1}") }
+    end
+
+    def item_fault(item, where)
+      return "#{where}: needs a name" unless item['name'].is_a?(String)
+
+      "#{where} (#{item['name']}): status #{item['status'].inspect} is not one of #{STATUSES.join(', ')}" \
+        unless STATUSES.include?(item['status'])
+    end
+
+    # The files site.json and the progress file name that are not there.
+    def notes(config)
+      paths = (named(config) + evidence(config)).compact.uniq
+      paths.reject { |rel| File.exist?(config.path(rel.split('#').first)) }.map { |rel| "not built: #{rel}" }
+    end
+
+    def named(config)
+      config['svgs'].flat_map { |svg| [svg['path'], svg.dig('print', 'path')] } +
+        (config['docs'] + config['links']).map { |entry| entry['path'] }
+    end
+
+    def evidence(config)
+      data = JSON.parse(File.read(config.path(config['progress'])))
+      items = Array(data['components']).flat_map { |component| Array(component['items']) }
+      items.filter_map { |item| item['evidence'] }
+    rescue JSON::ParserError, SystemCallError
+      []
+    end
+  end
+
+  # The routes, free of sockets so each can be tested by a call:
+  # call(verb, target) returns [status, content type, body].
+  #
+  #   GET /                 the page; /assets/PATH its scripts, style and vendored KaTeX
+  #   GET /files/PATH       a file under one of site.json's roots
+  #   GET /api/site         title, SVGs, links, statuses
+  #   GET /api/progress     the progress file
+  #   GET /api/changelog    the changelog's entries
+  #   GET /api/git          commit, uncommitted count, recent commits
+  #   GET /api/state        a version for each file the page follows
+  class App
+    TYPES = { '.html' => 'text/html; charset=utf-8', '.js' => 'text/javascript; charset=utf-8',
+              '.css' => 'text/css; charset=utf-8', '.json' => 'application/json', '.svg' => 'image/svg+xml',
+              '.png' => 'image/png', '.jpg' => 'image/jpeg', '.jpeg' => 'image/jpeg', '.pdf' => 'application/pdf',
+              '.md' => 'text/plain; charset=utf-8', '.txt' => 'text/plain; charset=utf-8',
+              '.woff2' => 'font/woff2' }.freeze
+    ASSET = %r{\A/assets/((?:\w[\w.-]*/)*\w[\w.-]*)\z} # no segment may start with a dot
+    API = { '/api/site' => :site, '/api/progress' => :progress, '/api/changelog' => :changelog,
+            '/api/git' => :git, '/api/state' => :state }.freeze
+
+    def initialize(config)
+      @config = config
+      @files = Files.new(config)
+    end
+
+    def call(verb, target)
+      return [405, 'text/plain', 'GET only'] unless verb == 'GET'
+
+      path = URI.decode_uri_component(target.to_s.split('?', 2).first)
+      API.key?(path) ? [200, 'application/json', JSON.generate(send(API[path]))] : serve(path)
+    end
+
+    private
+
+    def serve(path)
+      file = find(path) or return [404, 'text/plain', "nothing at #{path}"]
+
+      [200, TYPES.fetch(File.extname(file).downcase, 'application/octet-stream'), File.binread(file)]
+    end
+
+    def find(path)
+      case path
+      when '/' then asset('index.html')
+      when ASSET then asset(Regexp.last_match(1))
+      when %r{\A/files/(.+)\z} then @files.resolve(Regexp.last_match(1))
+      end
+    end
+
+    def asset(name)
+      path = File.join(@config.path(@config['assets']), name)
+      path if File.file?(path)
+    end
+
+    def site = @config.public
+
+    def progress = JSON.parse(File.read(@config.path(@config['progress'])))
+
+    def changelog
+      path = @config.path(@config['changelog'])
+      File.exist?(path) ? Changelog.parse(File.read(path)) : []
+    end
+
+    def git = Git.summary(@config.root)
+
+    def state = @config.watched.transform_values { |rel| version(@config.path(rel)) }
+
+    def version(path) = File.exist?(path) ? "#{File.mtime(path).to_f}:#{File.size(path)}" : nil
+  end
+
+  # A small HTTP/1.1 server on the loopback address: one request per
+  # connection, a thread each, handed to an app as call(verb, target).
+  # Ruby 4 ships no web server, and the page needs nothing more.
+  class Http
+    REASONS = { 200 => 'OK', 404 => 'Not Found', 405 => 'Method Not Allowed',
+                500 => 'Internal Server Error' }.freeze
+
+    # port 0 takes any free port (see #port).
+    def initialize(app, port)
+      @app = app
+      @server = TCPServer.new('127.0.0.1', port)
+    end
+
+    def port = @server.addr[1]
+
+    def serve
+      while (socket = accept)
+        Thread.new(socket) { |conn| handle(conn) }
+      end
+    end
+
+    def stop = @server.closed? || @server.close
+
+    private
+
+    def accept
+      @server.accept
+    rescue IOError, Errno::EBADF
+      nil
+    end
+
+    def handle(conn)
+      verb, target = conn.gets.to_s.split
+      nil while (line = conn.gets) && line != "\r\n"
+      reply(conn, *answer(verb, target))
+    ensure
+      conn.close
+    end
+
+    def answer(verb, target)
+      @app.call(verb, target)
+    rescue StandardError => e
+      [500, 'text/plain', "#{e.class}: #{e.message}"]
+    end
+
+    def reply(conn, status, type, body)
+      conn.write("HTTP/1.1 #{status} #{REASONS.fetch(status)}\r\nContent-Type: #{type}\r\n" \
+                 "Content-Length: #{body.bytesize}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")
+      conn.write(body)
+    end
+  end
+
+  USAGE = 'usage: bin/dev [PORT] | bin/dev --check'
+
+  module_function
+
+  # The exit status.
+  def main(argv, root: ROOT)
+    config = Config.load(root)
+    case argv
+    in [] then serve(config, config['port'])
+    in ['--check'] then check(config)
+    in [/\A\d+\z/ => port] then serve(config, Integer(port))
+    else
+      warn USAGE
+      2
+    end
+  end
+
+  def check(config)
+    faults = Check.faults(config)
+    (faults + Check.notes(config)).each { |line| puts line }
+    puts faults.empty? ? 'ok' : "#{faults.size} fault#{'s' unless faults.size == 1}"
+    faults.empty? ? 0 : 1
+  end
+
+  def serve(config, port)
+    http = Http.new(App.new(config), port)
+    puts "http://127.0.0.1:#{http.port}  (Ctrl-C stops it)"
+    $stdout.flush # read by whatever started it, even through a pipe
+    trap('INT') { http.stop }
+    http.serve
+    0
+  end
+end
+
+exit Dev.main(ARGV) if $PROGRAM_NAME == __FILE__

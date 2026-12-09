@@ -228,6 +228,22 @@ Present a recommendation to the human before starting work.
   the edge rules (off-area neighbours, crops past the sheet), the
   ImageMagick call, where tiles live, and the check before use.
   Reference: silver-bayonet `tools/terrain.rb tiles`.
+- **progress-site** — One local page that shows a game
+  digitization's work in progress while agents work, kept open by
+  the operator. It shows:
+  - each component (map, counters, rules, charts) with its items
+    and their status, the changelog and the recent commits;
+  - every SVG in a viewer that draws the vector itself, with
+    layers, pan and zoom, the print under it in overlay or swipe,
+    hover for ids, and a link per view;
+  - documents drawn from their canonical markdown, with TeX math by
+    a vendored KaTeX and pseudocode.
+
+  The page polls and redraws only what changed. `dev` is a
+  standard-library Ruby server (loopback only, writes nothing,
+  never serves `original/`) that is copied to a project's `bin/dev`
+  with `site/`, never run in place. `bats` runs the reference copy
+  in a fixture repository. Reference: ttmi-first-indochina-war.
 - **tab-strip-navigation** — Hierarchical tab-strip navigation in a
   server-rendered app: one `<nav>` per tier, one current tab per tier,
   child tiers rendered by their parent, capability filtering and
