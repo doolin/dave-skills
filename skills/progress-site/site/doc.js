@@ -44,7 +44,8 @@ class Markdown {
   // base: the document's path, for its relative links; index: its
   // place in site.json's docs, for links within it.
   constructor(text, base, index) {
-    this.lines = text.replace(/\r/g, '').split('\n');
+    // HTML comments (a transcription's page marks) are not shown.
+    this.lines = text.replace(/\r/g, '').replace(/<!--[\s\S]*?-->\n?/g, '').split('\n');
     this.base = base;
     this.index = index;
     this.toc = [];
