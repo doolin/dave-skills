@@ -52,6 +52,52 @@ Four properties make it work:
 
 Expect roughly one ruling per two pages of rules text.
 
+## The print-only rules reader
+
+Keep one agent whose whole context is the game as printed: the
+rulebook, the player aid cards, the charts, tables, examples of
+play, scenario cards and errata. It is forbidden the engine, the
+data transcriptions, the tests, the rulings register, tickets and
+notes, and it has file reading and finding as its only tools: no
+shell, no web, no recall of other games.
+
+Why: the orchestrator and every engine agent carry the project's
+own earlier readings, in the register and in the code, and argue
+from them. On Silver Bayonet (R59, mortars) that led the owner to
+two rulings that a print-only reading contradicted in one pass:
+12.3.1 says a mortar takes a fire marker "only when it is used for
+Offensive or Defensive Bombardment or Maneuver Combat Support", so
+not for attacking. Work was built on the wrong reading and
+reverted. The owner's own check, NotebookLM over the same PDFs,
+had it right, for the same reason: it had read only the print.
+
+How it is used:
+
+- **Ask before ruling.** Every "what do the rules say" question
+  goes to the reader before a ruling is proposed, made or changed.
+- **Ask blind.** Give it the situation and the question, never a
+  hypothesis, the engine's behavior, or anyone's leaning. An
+  agent handed a hypothesis returns it confirmed.
+- **Fix the answer's form.** The answer first (yes, no, or "the
+  print does not say"); every bearing passage verbatim with
+  section and page; each step of reasoning marked stated or
+  inferred; any text that cuts the other way; what the print is
+  silent on; a confidence level and what it did not read.
+- **Silence and conflict are answers.** "The print does not say"
+  and "these two passages conflict" are what turn a hidden default
+  into a question for the owner. On its second question the
+  Silver Bayonet reader separated what was printed (a declared
+  mortar may bombard) from what was not (whether it then attacks
+  at Final Fire), which no engine agent had done.
+- **Give it real paths.** List the PDFs by path and give it a
+  file-finding tool; without one the first run read the rulebook
+  and missed every player aid card.
+- **Report both sides apart.** To the owner: the reader's answer
+  with its quotes, then separately what the engine and register
+  do. The register cites the reader's quotes.
+
+Reference: `~/src/silver-bayonet/.claude/agents/rules-as-printed.md`.
+
 ## The facts that shape the pipeline
 
 1. **Tables carry rules in their ink.** Linebacker 2's "only the
