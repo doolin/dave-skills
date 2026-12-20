@@ -85,14 +85,20 @@ Expect roughly one ruling per two pages of rules text.
 8. **Hidden information is a UI concern, not a security one**,
    for two players who know each other. Say so in the README so
    nobody mistakes the relay for a trusted server.
-9. **A combat result is a debt, not a dialog.** The engine applies
-   what the rule fixes (the lead unit's step, its Fatigue) and
-   records the rest as owed, per hex and side; the owner pays with
-   the ordinary actions (lose a step, retreat), the engine counting
-   each against the debt and the rule's limits, and the next combat
-   and the end of the phase are refused while anything is unpaid.
-   One model then serves every combat type and bombardment, with no
-   loss picker and no modal state. Reference: `~/src/silver-bayonet`
+9. **A combat result is stored state still to apply, not a
+   dialog.** The engine applies what the rule fixes (the lead
+   unit's step loss, its Fatigue) and keeps the rest of the result,
+   per hex and affected force, as still to apply; the owner applies
+   it with the ordinary actions (lose a step, retreat), the engine
+   counting each against the result and the rule's limits, and the
+   next combat and the end of the phase are refused while any part
+   of a result is not yet applied. One model then serves every
+   combat type and bombardment, with no loss picker and no modal
+   state. Name it in the rules' words: this fact was first written,
+   and the engine first built, as a "debt" one side "owes" and
+   "pays", and "PAVN owes one step" read to a player as the reverse
+   of what happened (see the non-negotiable on terms below).
+   Reference: `~/src/silver-bayonet`
    `webgame/crates/rules/src/results.rs` (Scenario P, R3, R50).
 10. **A phase's sub-steps are stored state, one action each.** Where
    the sequence says "declare all, then the other side answers, then
@@ -184,6 +190,28 @@ those for the orchestrator.
   import under the rules directory. A test asserts it.
 - **No silent interpretation.** Any behaviour the print does not
   dictate carries an `R<n>` citation in the code.
+- **Every name is the rules' own word.** Structs, fields,
+  functions, actions, tests, CSS classes, log lines, refusals, page
+  text, feature files and rulings use the term the rulebook and
+  the player aid cards use for the thing. If the rules say
+  "Combat", nothing in the code says "Fight". An invented synonym
+  must be translated back on every reading: it confuses human
+  readers and loads agent contexts with irrelevancy. Look the word
+  up in the print before coining one; where the print has no word,
+  describe the thing in the print's vocabulary (a result is
+  "applied", losses are "inflicted on" a force, which "loses
+  steps"), with the affected force as the subject. Put this in
+  every subagent brief, with the glossary so far. When a serialized
+  field is renamed to comply, old saved games keep loading through
+  an alias, proven by a test. Silver Bayonet's `Owed` struct,
+  "debt" and "pays" (2026-12-20) cost a rename across engine, page,
+  tests and records.
+- **A specification scenario or quiz card shows the situation as
+  played.** Strengths, odds column, shifts, the die, each DRM in
+  the card's printed wording, the modified roll, and the result
+  exactly as the table prints it ("D2F1", never "a D result with
+  an F"), produced by a real resolution in the engine with stated
+  dice, not a hand-built state.
 - **Bots read a public view only**, never full state, enforced by
   an import test — otherwise the bot cheats by accident and the
   solitaire game is worthless.
