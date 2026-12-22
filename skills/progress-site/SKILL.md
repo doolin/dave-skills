@@ -250,6 +250,8 @@ One port per repository, so several sites can run at once:
 | 4747, 4748 | siblings' click servers | (existing) |
 | 4749 | ttmi-first-indochina-war | `fiw serve`, the click page |
 | 4750 | ttmi-first-indochina-war | `bin/dev`, this site |
+| 4751 | first-team-vietnam | `bin/dev`, this site |
+| 4752 | first-team-vietnam | `rake webgame:dev`, the web game (Vite) |
 
 Add a row when you assign a port.
 
