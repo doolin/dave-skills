@@ -41,6 +41,9 @@ keep_paths_starting_with '~/.claude/skills/', 'scripts/', 'bin/', '~/src/', './'
 reach_for 'git-orient',    when_it_looks_like: /\Agit (rev-parse|status|log|branch)\b/
 reach_for 'index-audit',   when_it_looks_like: /\Agit diff --cached\b|\Agit status --short\b/
 reach_for 'rspec-summary', when_it_looks_like: /\Agrep .*(examples,|coverage|rspec).*\.log\b/i
+reach_for 'rspec-summary --coverage', when_it_looks_like: /\A(grep|ruby|jq)\b.*\.resultset\.json\b/
+reach_for 'bin/dev --shot (progress-site)', when_it_looks_like: /chrom(e|ium)\b.*--screenshot\b/i
+reach_for 'bin/gate',      when_it_looks_like: /\Abundle exec rake\b.*\|\s*(tail|grep)\b/
 reach_for 'cargo-summary', when_it_looks_like: /\Acargo (build|test|clippy|check)\b.*\|/
 reach_for 'watch-ci',      when_it_looks_like: /\Agh run (watch|list|view)\b/
 reach_for 'the Read tool', when_it_looks_like: /\A(sed -n|head|tail|cat) /

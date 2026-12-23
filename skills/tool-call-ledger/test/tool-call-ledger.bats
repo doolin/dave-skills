@@ -175,6 +175,26 @@ write_ledger() {
   assert_output_contains "→ use instead: index-audit"
 }
 
+@test "hints route coverage greps, Chrome screenshots and a piped rake to their tools" {
+  isolate
+  {
+    rec 2026-09-02T10:00:00Z "grep -oE 'elements/box\\.rb\":\\{\"lines\":[^]]*' coverage/.resultset.json | grep -oE '[0-9]+'"
+    rec 2026-09-02T10:01:00Z "grep -oE 'elements/turn_track\\.rb\":\\{\"lines\":[^]]*' coverage/.resultset.json | grep -oE '[0-9]+'"
+    rec 2026-09-02T10:02:00Z "grep -oE 'frame\\.rb\":\\{\"lines\":[^]]*' coverage/.resultset.json | grep -oE '[0-9]+'"
+    rec 2026-09-02T11:00:00Z "mkdir -p renders/site && \"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --screenshot=renders/site/a.png http://127.0.0.1:4751/"
+    rec 2026-09-02T11:01:00Z "mkdir -p renders/site && \"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --screenshot=renders/site/b.png http://127.0.0.1:4751/"
+    rec 2026-09-02T11:02:00Z "mkdir -p renders/site && \"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --screenshot=renders/site/c.png http://127.0.0.1:4751/"
+    rec 2026-09-02T12:00:00Z "bundle exec rake 2>&1 | tail -20"
+    rec 2026-09-02T12:01:00Z "bundle exec rake 2>&1 | tail -20"
+    rec 2026-09-02T12:02:00Z "bundle exec rake 2>&1 | tail -20"
+  } > "$TEST_TMPDIR/hints.jsonl"
+  run "$(script)" "${ISOLATED[@]}" "$TEST_TMPDIR/hints.jsonl"
+  [ "$status" -eq 0 ]
+  assert_output_contains "→ use instead: rspec-summary --coverage"
+  assert_output_contains "→ use instead: bin/dev --shot (progress-site)"
+  assert_output_contains "→ use instead: bin/gate"
+}
+
 @test "--no-hints shows what would be proposed before the hinted tool existed" {
   isolate; write_ledger
   run "$(script)" "${ISOLATED[@]}" --no-hints "$TEST_TMPDIR/ledger.jsonl"
