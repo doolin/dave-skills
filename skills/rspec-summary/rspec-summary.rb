@@ -13,31 +13,52 @@
 #   ~/.claude/skills/rspec-summary/rspec-summary.rb --run [LOG]   run the suite,
 #                                                     tee to LOG, summarize
 #
+#   ~/.claude/skills/rspec-summary/rspec-summary.rb --coverage FILE...
+#                                                     per-file coverage
+#
 #   LOG defaults to tmp/rspec-full.log under the cwd.
 #
 # Options:
-#   --files      also list failures per spec file
-#   --help, -h   usage
+#   --files            also list failures per spec file
+#   --coverage FILE... line and branch coverage of each lib file (a
+#                      directory is every .rb under it) from SimpleCov's
+#                      resultset, with the uncovered lines and branches
+#   --resultset PATH   the resultset --coverage reads
+#                      (default coverage/.resultset.json)
+#   --all-entries      --coverage sums every entry of the resultset
+#                      instead of reading the newest
+#   --help, -h         usage
 #
 # --run deletes coverage/.resultset.json first: SimpleCov merges results
 # within a time window, so a narrow run left behind would blend into this
 # one and the coverage figure would not be a measurement.
 #
-# Exit codes: 0 summary printed · 1 the run failed (--run only, mirrors
-# rspec) · 10 bad args · 11 log missing or has no rspec summary line
+# Exit codes: 0 summary printed, or every --coverage file at 100% line
+# and branch · 1 the run failed (--run only, mirrors rspec), or a
+# --coverage file short of 100% · 10 bad args · 11 log missing or has no
+# rspec summary line, or the resultset missing or empty
 
 require 'English' # $CHILD_STATUS
 require 'fileutils'
+require_relative 'coverage'
 
 DEFAULT_LOG = 'tmp/rspec-full.log'
+DEFAULT_RESULTSET = 'coverage/.resultset.json'
 
 def usage
   puts <<~USAGE
     Usage: rspec-summary.rb [--run] [--files] [LOG]
+           rspec-summary.rb --coverage [--resultset PATH] [--all-entries] FILE...
 
-      LOG      rspec log to read or write (default: #{DEFAULT_LOG})
-      --run    run `bundle exec rspec`, write LOG, then summarize
-      --files  list failures per spec file as well as per directory
+      LOG          rspec log to read or write (default: #{DEFAULT_LOG})
+      --run        run `bundle exec rspec`, write LOG, then summarize
+      --files      list failures per spec file as well as per directory
+      --coverage   line and branch coverage of each FILE (a directory is
+                   every .rb under it), with uncovered lines and branches;
+                   exit 0 only when every FILE is at 100% of both
+      --resultset  the SimpleCov resultset to read (default: #{DEFAULT_RESULTSET})
+      --all-entries  sum every entry of the resultset (parallel runs)
+                   instead of reading the newest
   USAGE
 end
 
@@ -45,6 +66,41 @@ args = ARGV.dup
 if args.include?('--help') || args.include?('-h')
   usage
   exit 0
+end
+
+# --coverage, --resultset PATH and --all-entries belong together.
+coverage_mode = args.delete('--coverage')
+resultset = DEFAULT_RESULTSET
+if (at = args.index('--resultset'))
+  resultset = args[at + 1]
+  if resultset.nil? || resultset.start_with?('-')
+    warn 'rspec-summary: --resultset needs a PATH'
+    exit 10
+  end
+  args.slice!(at, 2)
+end
+all_entries = args.delete('--all-entries')
+if !coverage_mode && (all_entries || resultset != DEFAULT_RESULTSET)
+  warn 'rspec-summary: --resultset and --all-entries go with --coverage'
+  exit 10
+end
+
+if coverage_mode
+  bad = args.select { |a| a.start_with?('-') }
+  if !bad.empty? || args.empty?
+    warn "rspec-summary: --coverage takes FILE... and no other option#{" (got #{bad.join(' ')})" unless bad.empty?}"
+    usage
+    exit 10
+  end
+  begin
+    exit RspecCoverage.run(args, resultset_path: resultset, all_entries: all_entries)
+  rescue RspecCoverage::BadFile => e
+    warn "rspec-summary: #{e.message}"
+    exit 10
+  rescue RspecCoverage::BadResultset => e
+    warn "rspec-summary: #{e.message}"
+    exit 11
+  end
 end
 
 run   = args.delete('--run')

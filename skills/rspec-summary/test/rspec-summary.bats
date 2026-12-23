@@ -9,6 +9,13 @@ script() {
   echo "$SUBJECT_DIR/rspec-summary.rb"
 }
 
+# Tests that cd into $TEST_TMPDIR leave it before it is removed, so the
+# next test's shells do not start in a deleted directory.
+teardown() {
+  cd /
+  rm -rf "$TEST_TMPDIR"
+}
+
 write_log() {
   cat > "$TEST_TMPDIR/rspec.log" <<'EOF'
 Randomized with seed 4242
@@ -166,6 +173,127 @@ EOF
   assert_output_contains "2 examples, 1 failure"
   assert_output_contains "   1  spec/e2e"
   assert_output_contains "rspec exit: 1"
+}
+
+# --coverage against a fixture resultset in a fixture repo: two
+# entries, as parallel runs leave them. "RSpec-2" is the newer; it
+# misses line 3 and an else arm of lib/thing.rb that "RSpec-1" ran.
+write_resultset() {
+  mkdir -p "$TEST_TMPDIR/coverage" "$TEST_TMPDIR/lib/deep"
+  printf 'a\nb\nc\nd\n' > "$TEST_TMPDIR/lib/thing.rb"
+  printf 'a\n' > "$TEST_TMPDIR/lib/deep/whole.rb"
+  printf 'a\n' > "$TEST_TMPDIR/lib/unloaded.rb"
+  cat > "$TEST_TMPDIR/coverage/.resultset.json" <<EOF
+{
+  "RSpec-1": { "timestamp": 1798000000, "coverage": {
+    "$TEST_TMPDIR/lib/thing.rb": { "lines": [1, null, 1, 1],
+      "branches": { "[:if, 0, 3, 4, 3, 20]": { "[:then, 1, 3, 10, 3, 12]": 1, "[:else, 2, 3, 15, 3, 20]": 1 } } },
+    "$TEST_TMPDIR/lib/deep/whole.rb": { "lines": [1], "branches": {} } } },
+  "RSpec-2": { "timestamp": 1798000600, "coverage": {
+    "$TEST_TMPDIR/lib/thing.rb": { "lines": [1, null, 0, 0],
+      "branches": { "[:if, 0, 3, 4, 3, 20]": { "[:then, 1, 3, 10, 3, 12]": 2, "[:else, 2, 3, 15, 3, 20]": 0 } } },
+    "/elsewhere/checkout/lib/deep/whole.rb": { "lines": [3], "branches": {} } } }
+}
+EOF
+}
+
+@test "--coverage reads the newest entry and names it with its timestamp" {
+  write_resultset
+  cd "$TEST_TMPDIR"
+  run "$(script)" --coverage lib/thing.rb
+  [ "$status" -eq 1 ]
+  assert_output_contains 'newest of 2 entries: "RSpec-2" ('
+  [[ "$output" != *'"RSpec-1"'* ]]
+  assert_output_contains "lib/thing.rb"
+  assert_output_contains "lines     1 / 3 (33.33%)"
+  assert_output_contains "branches  1 / 2 (50.00%)"
+  assert_output_contains "uncovered lines: 3-4"
+  assert_output_contains "uncovered branches: 3 if/else"
+}
+
+@test "--coverage --all-entries sums every entry" {
+  write_resultset
+  cd "$TEST_TMPDIR"
+  run "$(script)" --coverage --all-entries lib/thing.rb
+  [ "$status" -eq 0 ]
+  assert_output_contains '2 of 2 merged entries: "RSpec-1" ('
+  assert_output_contains "lines     3 / 3 (100.00%)"
+  assert_output_contains "branches  2 / 2 (100.00%)"
+  [[ "$output" != *"uncovered"* ]]
+}
+
+@test "--coverage exits 0 when every file is at 100%, matching a key from another checkout" {
+  write_resultset
+  cd "$TEST_TMPDIR"
+  run "$(script)" --coverage lib/deep/whole.rb
+  [ "$status" -eq 0 ]
+  assert_output_contains "lines     1 / 1 (100.00%)"
+  assert_output_contains "branches  0 / 0 (100.00%)"
+}
+
+@test "--coverage takes a directory as every .rb under it, and an absolute path" {
+  write_resultset
+  cd "$TEST_TMPDIR"
+  run "$(script)" --coverage "$TEST_TMPDIR/lib"
+  [ "$status" -eq 1 ]
+  assert_output_contains "lib/deep/whole.rb"
+  assert_output_contains "lib/thing.rb"
+  assert_output_contains "lib/unloaded.rb"
+  assert_output_contains "not in the resultset"
+}
+
+@test "--resultset reads another path" {
+  write_resultset
+  mv "$TEST_TMPDIR/coverage/.resultset.json" "$TEST_TMPDIR/other.json"
+  cd "$TEST_TMPDIR"
+  run "$(script)" --coverage --resultset other.json lib/deep/whole.rb
+  [ "$status" -eq 0 ]
+  assert_output_contains "other.json: newest of 2 entries"
+}
+
+@test "--coverage reads SimpleCov 0.17's bare lines array" {
+  mkdir -p "$TEST_TMPDIR/coverage" "$TEST_TMPDIR/lib"
+  printf 'a\nb\n' > "$TEST_TMPDIR/lib/old.rb"
+  echo "{\"RSpec\":{\"timestamp\":1,\"coverage\":{\"$TEST_TMPDIR/lib/old.rb\":[1,0]}}}" > "$TEST_TMPDIR/coverage/.resultset.json"
+  cd "$TEST_TMPDIR"
+  run "$(script)" --coverage lib/old.rb
+  [ "$status" -eq 1 ]
+  assert_output_contains "lines     1 / 2 (50.00%)"
+  assert_output_contains "uncovered lines: 2"
+}
+
+@test "--coverage with no FILE, an unknown option, or a FILE that names nothing exits 10" {
+  write_resultset
+  cd "$TEST_TMPDIR"
+  run "$(script)" --coverage
+  [ "$status" -eq 10 ]
+  run "$(script)" --coverage --files lib/thing.rb
+  [ "$status" -eq 10 ]
+  run "$(script)" --coverage lib/absent.rb
+  [ "$status" -eq 10 ]
+  assert_output_contains "no file at lib/absent.rb"
+  run "$(script)" --coverage --resultset
+  [ "$status" -eq 10 ]
+}
+
+@test "--resultset or --all-entries without --coverage exits 10" {
+  run "$(script)" --all-entries
+  [ "$status" -eq 10 ]
+  run "$(script)" --resultset x.json
+  [ "$status" -eq 10 ]
+}
+
+@test "--coverage with no resultset, or one that does not parse, exits 11" {
+  mkdir -p "$TEST_TMPDIR/lib"
+  printf 'a\n' > "$TEST_TMPDIR/lib/a.rb"
+  cd "$TEST_TMPDIR"
+  run "$(script)" --coverage lib/a.rb
+  [ "$status" -eq 11 ]
+  assert_output_contains "no resultset at coverage/.resultset.json"
+  echo '{' > "$TEST_TMPDIR/bad.json"
+  run "$(script)" --coverage --resultset bad.json lib/a.rb
+  [ "$status" -eq 11 ]
+  assert_output_contains "does not parse"
 }
 
 @test "a green log prints no failure section" {
