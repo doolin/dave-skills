@@ -9,10 +9,15 @@
 #
 #   bin/dev [PORT]     serve http://127.0.0.1:PORT (site.json's port)
 #   bin/dev --check    check site.json and the progress file
+#   bin/dev --shot VIEW OUT.png [--size WxH]
+#                      a headless Chrome screenshot of a view of the
+#                      running site: VIEW is a hash such as
+#                      '#/view/0?print=off' or a full local URL
 #
 # Reads .development/site.json (what to show; see the progress-site
 # skill), the progress file it names (statuses, kept by agents), the
-# changelog, and git. Writes nothing. The page is built in the
+# changelog, and git. The server writes nothing; --shot writes only its
+# picture. The page is built in the
 # browser from /api/*, and it polls /api/state for the version of
 # every file it shows, refetching only what changed, so nothing has
 # to be rebuilt after a step.
@@ -20,6 +25,7 @@
 # Copied from the progress-site skill. Standard library only, so it
 # runs in any repo with Ruby; this copy belongs to the project.
 
+require 'fileutils'
 require 'json'
 require 'open3'
 require 'socket'
@@ -337,7 +343,110 @@ module Dev
     end
   end
 
-  USAGE = 'usage: bin/dev [PORT] | bin/dev --check'
+  # A headless Chrome screenshot of a view of the running site. Never
+  # starts a server: when nothing answers, it says so. Chrome is run
+  # with an argument array, never through a shell.
+  module Shot
+    SIZE = '1600x1100'
+    LOCAL = %w[127.0.0.1 localhost].freeze
+    NAMES = %w[google-chrome google-chrome-stable chromium chromium-browser chrome].freeze
+    APPS = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+            '/Applications/Chromium.app/Contents/MacOS/Chromium'].freeze
+    # Chrome's own log lines, its "N bytes written to file" report, and
+    # the allocator line it prints on macOS.
+    NOISE = [%r{\A\[[\d:/.]+:(?:INFO|WARNING|ERROR|VERBOSE\d*):}, /\A\d+ bytes written to file /,
+             /\ADevTools listening on /, /\ATrying to load the allocator multiple times/].freeze
+
+    module_function
+
+    # The URL for VIEW, or nil when VIEW is neither a hash nor a local URL.
+    def url(view, port)
+      return "http://127.0.0.1:#{port}/#{view}" if view.start_with?('#')
+
+      uri = URI.parse(view)
+      view if uri.is_a?(URI::HTTP) && LOCAL.include?(uri.host)
+    rescue URI::InvalidURIError
+      nil
+    end
+
+    def answers?(url)
+      uri = URI.parse(url)
+      Socket.tcp(uri.host, uri.port, connect_timeout: 1).close
+      true
+    rescue SystemCallError, SocketError, IO::TimeoutError
+      false
+    end
+
+    # CHROME_PATH, else the first Chrome or Chromium on PATH, else the
+    # macOS applications.
+    def chrome(env = ENV, apps = APPS)
+      return env['CHROME_PATH'] unless env['CHROME_PATH'].to_s.empty?
+
+      dirs = env.fetch('PATH', '').split(File::PATH_SEPARATOR)
+      on_path = NAMES.product(dirs).map { |name, dir| File.join(dir, name) }
+      (on_path + apps).find { |path| File.file?(path) && File.executable?(path) }
+    end
+
+    def argv(chrome, url, out, size)
+      [chrome, '--headless=new', '--disable-gpu', '--hide-scrollbars', "--window-size=#{size.tr('x', ',')}",
+       '--virtual-time-budget=10000', "--screenshot=#{out}", url]
+    end
+
+    def quiet(text) = text.lines(chomp: true).reject { |line| line.strip.empty? || noise?(line) }
+
+    def noise?(line) = NOISE.any? { |pattern| line.match?(pattern) }
+
+    # The window size from what follows OUT: SIZE for nothing, W x H
+    # for --size WxH, nil for anything else.
+    def size(rest)
+      return SIZE if rest.empty?
+
+      rest[1] if rest.size == 2 && rest[0] == '--size' && rest[1].match?(/\A[1-9]\d*x[1-9]\d*\z/)
+    end
+
+    # The exit status.
+    def take(config, view, out, size)
+      size or return refuse("--size takes WxH, such as #{SIZE}")
+      address = url(view, config['port']) or return refuse("VIEW is a hash (#/view/0) or a local URL, not #{view}")
+      return refuse("nothing answers at #{address}; start the site with bin/dev", 1) unless answers?(address)
+
+      browser = chrome or return refuse('no Chrome or Chromium found; set CHROME_PATH', 1)
+      run(browser, address, File.expand_path(out), size)
+    end
+
+    def run(browser, address, path, size)
+      FileUtils.mkdir_p(File.dirname(path))
+      before = stamp(path)
+      status = capture(argv(browser, address, path, size))
+      return refuse("#{browser} exited #{status.exitstatus}; no picture at #{path}", 1) unless
+        status.success? && made?(path, before)
+
+      puts path
+      0
+    rescue SystemCallError => e
+      refuse("cannot run #{browser}: #{e.message}", 1)
+    end
+
+    # Runs Chrome, passes on what it printed less its noise, and gives
+    # back its status.
+    def capture(command)
+      stdout, stderr, status = Open3.capture3(*command)
+      quiet(stdout + stderr).each { |line| warn line }
+      status
+    end
+
+    # A picture left from an earlier shot is not this shot's.
+    def made?(path, before) = !stamp(path).nil? && stamp(path) != before
+
+    def stamp(path) = File.exist?(path) ? File.mtime(path) : nil
+
+    def refuse(message, status = 2)
+      warn "bin/dev --shot: #{message}"
+      status
+    end
+  end
+
+  USAGE = 'usage: bin/dev [PORT] | bin/dev --check | bin/dev --shot VIEW OUT.png [--size WxH]'
 
   module_function
 
@@ -348,6 +457,7 @@ module Dev
     in [] then serve(config, config['port'])
     in ['--check'] then check(config)
     in [/\A\d+\z/ => port] then serve(config, Integer(port))
+    in ['--shot', view, out, *rest] then Shot.take(config, view, out, Shot.size(rest))
     else
       warn USAGE
       2

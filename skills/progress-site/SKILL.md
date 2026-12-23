@@ -47,7 +47,8 @@ comes back here by hand, and the test here is run again
 - **The server writes nothing.** It reads the two JSON files, the
   changelog, git and the files they name. Answers, picks and
   decisions stay with the tools that already record them (review
-  pages, click servers).
+  pages, click servers). `bin/dev --shot` writes only the picture it
+  is asked for.
 - **There is no build step.** The page is drawn in the browser from
   `/api/*`, which reads the files on every request. The page polls
   `/api/state` once a second, gets a version (mtime and size) for
@@ -199,8 +200,8 @@ katex@VERSION` into a scratch folder, check the integrity, and copy
    routes are tested as calls, without sockets.
 5. Start `bin/dev`, open the page, and take a screenshot of the
    overview and of one SVG in the viewer, with the print in swipe
-   mode. Put the screenshots in `renders/site/` and give the
-   operator their full paths.
+   mode, with `bin/dev --shot` (below). Put the screenshots in
+   `renders/site/` and give their full paths.
 
 If `bin/dev` already runs something else (for example a Vite dev
 server for a web game), ask the operator whether `bin/dev` should
@@ -222,6 +223,26 @@ start both or whether the site should start from `bin/site`.
   units, fitted to the window), `off` (hidden layer ids), `print`
   (`off`, `overlay` or `swipe`), `o` (the SVG's opacity in overlay)
   and `x` (the divider's position in swipe, 0 to 1).
+- When a picture of a view is wanted, take it with `bin/dev --shot`,
+  one command, never a hand-built Chrome command line:
+
+  ```bash
+  bin/dev --shot '#/view/0?print=off' renders/site/map-svg.png
+  bin/dev --shot '#/view/0?vb=3300,1700,1500,1000&print=swipe&x=0.5' renders/site/swipe.png --size 1200x900
+  ```
+
+  VIEW is a hash of the site (as above) or a full local URL. The
+  site must be running: `--shot` reads the port from `site.json`,
+  and when nothing answers it says so and exits 1; it never starts a
+  server. It finds Chrome (`CHROME_PATH`, else Chrome or Chromium on
+  `PATH`, else the macOS application), makes OUT's folder, runs
+  `--headless=new --disable-gpu --hide-scrollbars
+  --window-size=1600,1100 --virtual-time-budget=10000
+  --screenshot=OUT` (`--size WxH` sets the window), drops Chrome's
+  log lines from what it prints, and prints OUT's full path. Exit 0
+  with a picture, 1 when there is none, 2 for bad arguments. A
+  hand-built command, chained after `mkdir -p … &&`, matches no
+  allowlist entry and prompts every time.
 
 ## Making SVG worth looking at here
 
@@ -267,4 +288,5 @@ Add a row when you assign a port.
   pages, with the stamp and the `original/` refusal kept. This skill
   does not cover it yet.
 - **Comparison over time.** That means the SVG against its version
-  at a given commit, and headless captures of a view for agents.
+  at a given commit. (A headless capture of one view is
+  `bin/dev --shot`.)

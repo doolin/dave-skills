@@ -110,6 +110,76 @@ teardown() {
   assert_output_contains '"doc0":'
 }
 
+# A stand-in for Chrome: records its arguments one per line, writes the
+# --screenshot file, and prints Chrome's kind of noise plus one line
+# that is not noise.
+fake_chrome() {
+  mkdir -p "$TEST_TMPDIR/fakebin"
+  cat > "$TEST_TMPDIR/fakebin/$1" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$(dirname "$0")/args"
+for arg in "$@"; do
+  case "$arg" in --screenshot=*) out="${arg#--screenshot=}"; printf 'PNG' > "$out" ;; esac
+done
+echo "[123:456:1223/105800.123456:ERROR:gpu_init.cc(1)] noise" >&2
+echo "3 bytes written to file $out" >&2
+echo "Trying to load the allocator multiple times. This is *not* supported." >&2
+echo "a line worth reading" >&2
+EOF
+  chmod +x "$TEST_TMPDIR/fakebin/$1"
+}
+
+@test "--shot takes a view of the running site with Chrome from PATH" {
+  fixture_repo
+  start_server
+  fake_chrome chromium
+  run env PATH="$TEST_TMPDIR/fakebin:$PATH" "$REPO/bin/dev" --shot "http://127.0.0.1:$PORT/#/view/0?print=off" "$REPO/renders/site/a/b.png"
+  [ "$status" -eq 0 ]
+  [ -f "$REPO/renders/site/a/b.png" ]
+  assert_output_contains "$REPO/renders/site/a/b.png"
+  assert_output_contains "a line worth reading"
+  [[ "$output" != *"noise"* ]]
+  [[ "$output" != *"bytes written"* ]]
+  [[ "$output" != *"allocator"* ]]
+  grep -qx -- '--headless=new' "$TEST_TMPDIR/fakebin/args"
+  grep -qx -- '--window-size=1600,1100' "$TEST_TMPDIR/fakebin/args"
+  grep -qx -- '--virtual-time-budget=10000' "$TEST_TMPDIR/fakebin/args"
+  grep -qx -- "http://127.0.0.1:$PORT/#/view/0?print=off" "$TEST_TMPDIR/fakebin/args"
+}
+
+@test "--shot builds the URL from site.json's port for a hash, and takes --size" {
+  fixture_repo
+  start_server
+  sed -i.bak "s/\"port\": 4799/\"port\": $PORT/" "$REPO/.development/site.json"
+  fake_chrome my-chrome
+  CHROME_PATH="$TEST_TMPDIR/fakebin/my-chrome" run "$REPO/bin/dev" --shot '#/view/0?print=off' "$REPO/renders/shot.png" --size 800x600
+  [ "$status" -eq 0 ]
+  grep -qx -- "http://127.0.0.1:$PORT/#/view/0?print=off" "$TEST_TMPDIR/fakebin/args"
+  grep -qx -- '--window-size=800,600' "$TEST_TMPDIR/fakebin/args"
+}
+
+@test "--shot says so and exits 1 when nothing answers, and starts no server" {
+  fixture_repo
+  fake_chrome chromium
+  run env PATH="$TEST_TMPDIR/fakebin:$PATH" "$REPO/bin/dev" --shot '#/view/0' "$REPO/renders/shot.png"
+  [ "$status" -eq 1 ]
+  assert_output_contains "nothing answers at http://127.0.0.1:4799/#/view/0"
+  [ ! -f "$TEST_TMPDIR/fakebin/args" ]
+}
+
+@test "--shot refuses a view that is neither a hash nor a local URL, and a bad --size" {
+  fixture_repo
+  run "$REPO/bin/dev" --shot 'https://example.com/' "$REPO/renders/shot.png"
+  [ "$status" -eq 2 ]
+  assert_output_contains "VIEW is a hash"
+  run "$REPO/bin/dev" --shot '#/view/0' "$REPO/renders/shot.png" --size big
+  [ "$status" -eq 2 ]
+  assert_output_contains "--size takes WxH"
+  run "$REPO/bin/dev" --shot '#/view/0'
+  [ "$status" -eq 2 ]
+  assert_output_contains "usage"
+}
+
 @test "serves a file under a root, and nothing else" {
   fixture_repo
   start_server
